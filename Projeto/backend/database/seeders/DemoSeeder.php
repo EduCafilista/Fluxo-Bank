@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\CadastroService;
 use App\Services\CartoesService;
 use App\Services\ChavePixService;
+use App\Services\ContaService;
 use App\Services\PagamentosService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -20,6 +21,16 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         $this->call(CatalogoSeeder::class);
+
+        $administrador = User::updateOrCreate(
+            ['email' => 'admin@fluxo.test'],
+            [
+                'name' => 'Equipe Fluxo',
+                'password' => Hash::make('senha123'),
+                'perfil' => User::PERFIL_ADMIN,
+                'email_verified_at' => now(),
+            ],
+        );
 
         $cadastro = app(CadastroService::class);
         $pagamentos = app(PagamentosService::class);
@@ -39,6 +50,15 @@ class DemoSeeder extends Seeder
             'email' => 'bruno@fluxo.test',
             'password' => 'senha123',
         ]);
+
+        // Os cadastros públicos sempre aguardam análise. Somente estas contas
+        // de demonstração recebem uma decisão explícita do administrador de teste.
+        foreach ([$ana, $bruno] as $conta) {
+            if (in_array($conta->status_abertura, [Conta::ABERTURA_PENDENTE, Conta::ABERTURA_EM_ANALISE], true)) {
+                app(ContaService::class)->aprovarAbertura($conta, $administrador);
+                $conta->refresh();
+            }
+        }
 
         if ($ana->saldo() === 0) {
             $pagamentos->depositar($ana, 100000, 'Depósito inicial de demonstração');
@@ -65,16 +85,6 @@ class DemoSeeder extends Seeder
         if (! $ana->cartoes()->where('modalidade', 'CREDITO')->whereHas('fisico')->exists()) {
             $cartoes->emitirFisico($ana, 'CREDITO', 'Rua das Flores, 100 - Uberlândia/MG');
         }
-
-        User::updateOrCreate(
-            ['email' => 'admin@fluxo.test'],
-            [
-                'name' => 'Equipe Fluxo',
-                'password' => Hash::make('senha123'),
-                'perfil' => User::PERFIL_ADMIN,
-                'email_verified_at' => now(),
-            ],
-        );
 
         $this->command?->info('Demo pronta: contas '.$ana->numero.' (R$ 1.000,00) e '.$bruno->numero.' | login: ana@fluxo.test / senha123');
     }

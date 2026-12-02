@@ -22,7 +22,7 @@ class AdminWebController extends Controller
         return view('web.admin.dashboard', [
             'clientes' => Cliente::count(),
             'contas' => Conta::where('tipo_conta', '!=', 'INSTITUCIONAL')->count(),
-            'pendentes' => Conta::whereIn('status_abertura', [Conta::ABERTURA_PENDENTE, Conta::ABERTURA_EM_ANALISE])->where('status', '!=', Conta::STATUS_ENCERRADA)->count(),
+            'pendentes' => Conta::where('tipo_conta', '!=', 'INSTITUCIONAL')->whereIn('status_abertura', [Conta::ABERTURA_PENDENTE, Conta::ABERTURA_EM_ANALISE])->where('status', '!=', Conta::STATUS_ENCERRADA)->count(),
             'transacoesHoje' => DB::table('transacoes')->whereDate('created_at', now()->toDateString())->count(),
             'chamadosAbertos' => ChamadoSuporte::where('status', 'ABERTO')->count(),
             'registrosAuditoria' => LogAuditoria::count(),
@@ -31,14 +31,36 @@ class AdminWebController extends Controller
         ]);
     }
 
-    public function solicitacoes()
+    public function solicitacoes(Request $request)
     {
-        $pendentes = Conta::with(['cliente', 'user'])
-            ->where('tipo_conta', '!=', 'INSTITUCIONAL')
-            ->whereIn('status_abertura', [Conta::ABERTURA_PENDENTE, Conta::ABERTURA_EM_ANALISE])
-            ->where('status', '!=', Conta::STATUS_ENCERRADA)
-            ->oldest('id')->paginate(15);
-        return view('web.admin.requests', ['solicitacoes' => $pendentes]);
+        $filtros = $request->validate(['status' => 'nullable|in:pendentes,aprovadas,recusadas,todas']);
+        $status = $filtros['status'] ?? 'pendentes';
+        $consulta = Conta::query()->where('tipo_conta', '!=', 'INSTITUCIONAL')
+            ->where(fn ($q) => $q->where('status', '!=', Conta::STATUS_ENCERRADA)
+                ->orWhereIn('status_abertura', [Conta::ABERTURA_APROVADA, Conta::ABERTURA_RECUSADA]));
+        $quantidades = (clone $consulta)->selectRaw('status_abertura, count(*) as total')
+            ->groupBy('status_abertura')->pluck('total', 'status_abertura');
+        $totais = [
+            'pendentes' => (int) ($quantidades[Conta::ABERTURA_PENDENTE] ?? 0) + (int) ($quantidades[Conta::ABERTURA_EM_ANALISE] ?? 0),
+            'aprovadas' => (int) ($quantidades[Conta::ABERTURA_APROVADA] ?? 0),
+            'recusadas' => (int) ($quantidades[Conta::ABERTURA_RECUSADA] ?? 0),
+        ];
+        $totais['todas'] = array_sum($totais);
+
+        if ($status === 'pendentes') {
+            $consulta->whereIn('status_abertura', [Conta::ABERTURA_PENDENTE, Conta::ABERTURA_EM_ANALISE])->oldest('id');
+        } else {
+            if ($status !== 'todas') {
+                $consulta->where('status_abertura', $status === 'aprovadas' ? Conta::ABERTURA_APROVADA : Conta::ABERTURA_RECUSADA);
+            }
+            $consulta->latest('status_abertura_atualizado_em')->latest('id');
+        }
+
+        return view('web.admin.requests', [
+            'solicitacoes' => $consulta->with(['cliente', 'user', 'aberturaDecididaPor'])->paginate(15)->withQueryString(),
+            'status' => $status,
+            'totais' => $totais,
+        ]);
     }
 
     public function contas(Request $request)
@@ -66,7 +88,7 @@ class AdminWebController extends Controller
 
     public function conta(Conta $conta, LimitePixService $limites)
     {
-        $conta->load(['cliente', 'user']);
+        $conta->load(['cliente', 'user', 'aberturaDecididaPor']);
 
         return view('web.admin.account', [
             'conta' => $conta,
@@ -100,19 +122,21 @@ class AdminWebController extends Controller
         return back()->with('sucesso', 'Limites Pix atualizados.');
     }
 
-    public function aprovar(Conta $conta, ContaService $servico): RedirectResponse
+    public function aprovar(Request $request, Conta $conta, ContaService $servico): RedirectResponse
     {
-        $servico->aprovarAbertura($conta);
+        $servico->aprovarAbertura($conta, $request->user('web'));
 
-        return back()->with('sucesso', 'KYC aprovado para a conta #'.$conta->id.'.');
+        return redirect()->route('web.admin.requests', ['status' => 'aprovadas'])
+            ->with('sucesso', 'Solicitação da conta '.$conta->numero.' aprovada. A decisão já está disponível ao titular.');
     }
 
     public function recusar(Request $request, Conta $conta, ContaService $servico): RedirectResponse
     {
         $dados = $request->validate(['motivo' => 'required|string|max:190']);
-        $servico->recusarAbertura($conta, $dados['motivo']);
+        $servico->recusarAbertura($conta, $dados['motivo'], $request->user('web'));
 
-        return back()->with('sucesso', 'Solicitação de abertura recusada.');
+        return redirect()->route('web.admin.requests', ['status' => 'recusadas'])
+            ->with('sucesso', 'Solicitação da conta '.$conta->numero.' recusada. O titular pode consultar o motivo.');
     }
 
     public function bloquear(Request $request, Conta $conta, ContaService $servico): RedirectResponse

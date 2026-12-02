@@ -48,9 +48,9 @@ return [
     ],
 
     // ---------------------------------------------------------------------
-    // KYC simulado (RF01). Com true, o cadastro é aprovado automaticamente
-    // quando o CPF/Cnpj é válido e o cliente tem 18+; com false, a conta fica
-    // PENDENTE e depende do backoffice (RF09).
+    // Abertura de conta (RF01/RF09): todo cadastro aguarda decisão do backoffice.
+    // A opção automatico é legada e não libera novos cadastros. A idade mínima
+    // continua sendo verificada quando o administrador aprova uma pessoa física.
     // ---------------------------------------------------------------------
     'compras' => [
         'localidade_referencia' => env('FLUXO_LOCALIDADE_REFERENCIA', 'São Paulo'),

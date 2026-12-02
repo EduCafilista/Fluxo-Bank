@@ -7,12 +7,14 @@
     <meta name="description" content="Fluxo — seu dinheiro, no seu ritmo.">
     <title>{{ $title ?? 'Minha conta' }} · Fluxo Bank</title>
     <link rel="icon" href="{{ asset('assets/fluxo-mark.svg') }}" type="image/svg+xml">
+    <script src="{{ asset('assets/fluxo-theme.js') }}"></script>
     @if(file_exists(public_path('build/manifest.json')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @else
         <script defer src="{{ asset('assets/fluxo.js') }}"></script>
     @endif
     <link rel="stylesheet" href="{{ asset('assets/fluxo.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/fluxo-theme.css') }}">
     @stack('head')
 </head>
 <body class="app-body">
@@ -72,6 +74,7 @@
                 <div class="topbar-breadcrumb"><span>{{ $administrador ? 'Administração' : 'Minha conta' }}</span>@include('web.components.icon',['name'=>'chevron-right'])<strong>{{ $tituloAtual }}</strong></div>
             </div>
             <div class="topbar-right">
+                @include('web.components.theme-toggle')
                 <span class="topbar-date">{{ now()->locale('pt_BR')->translatedFormat('d \d\e F \d\e Y') }}</span>
                 <span class="topbar-divider"></span>
                 <div class="avatar">{{ mb_strtoupper(mb_substr($usuario->name, 0, 1)) }}</div>

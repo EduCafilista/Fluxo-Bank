@@ -73,9 +73,7 @@ class CadastroController extends Controller
         $cliente = $conta->cliente;
 
         return response()->json([
-            'mensagem' => $conta->status_abertura === 'APROVADA'
-                ? 'Cadastro realizado e aprovado pelo KYC simulado.'
-                : 'Cadastro recebido: aguardando análise de KYC.',
+            'mensagem' => 'Solicitação de abertura recebida. Aguarde a análise da administração e acompanhe o resultado na sua conta.',
             'conta' => $conta->numero,
             'tipo_conta' => $conta->tipo_conta,
             'status_abertura' => $conta->status_abertura,

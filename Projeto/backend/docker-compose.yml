@@ -54,7 +54,7 @@ services:
       QUEUE_CONNECTION: database
       MAIL_MAILER: log
       SANCTUM_EXPIRATION: "60"
-      FLUXO_KYC_AUTOMATICO: "true"
+      FLUXO_KYC_AUTOMATICO: "false"
       FLUXO_SIMULACOES_FINANCEIRAS: "true"
     ports:
       - "8000:8000"

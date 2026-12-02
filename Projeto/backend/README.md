@@ -19,7 +19,11 @@ Abra [http://localhost:8000](http://localhost:8000). O Compose instala as depend
 | Cliente | `ana@fluxo.test` | `senha123` |
 | Cliente | `bruno@fluxo.test` | `senha123` |
 
-O administrador encontra **Usuários** e **Contas e KYC** no menu. O cadastro público em `/acesso/cadastro` cria o cliente e a conta no mesmo fluxo usado na administração. Com `FLUXO_KYC_AUTOMATICO=false`, a conta fica em análise e pode ser aprovada no backoffice.
+O administrador encontra **Solicitações**, **Usuários** e **Contas e KYC** no menu. O cadastro público em `/acesso/cadastro` cria o cliente e a conta na mesma transação, com abertura `EM_ANALISE` e situação operacional `PENDENTE`. Novos cadastros sempre aguardam uma decisão, mesmo se uma instalação antiga mantiver `FLUXO_KYC_AUTOMATICO=true`.
+
+Em **Solicitações**, as abas **Pendentes**, **Aprovadas** e **Recusadas** mostram a fila e seu histórico. ADMIN e ATENDENTE podem analisar o cadastro e registrar uma decisão. A aprovação libera a conta, preservando um eventual bloqueio por fraude; a recusa exige motivo, mantém as operações bloqueadas e exibe esse motivo ao titular. As duas decisões registram data e responsável, retiram o pedido da fila pendente e tentam enviar a notificação por e-mail após confirmar a transação. Repetir a mesma decisão não duplica a notificação; uma decisão conflitante é rejeitada. O cliente pode entrar e consultar o resultado mesmo quando a abertura é recusada.
+
+O botão **Modo escuro** fica no topo das telas de acesso, do cliente e da administração. Na primeira visita, segue a preferência do sistema. A escolha manual fica salva no navegador e acompanha a navegação; comprovantes impressos e PDFs mantêm a apresentação clara.
 
 ## Executar sem Docker
 
@@ -36,9 +40,11 @@ php artisan db:seed
 php artisan serve
 ```
 
-Execute `php artisan schedule:work` em outro terminal para processar os agendamentos. Em servidor com cron, use `php artisan schedule:run` a cada minuto. Use `php artisan db:seed --class=DemoSeeder` em uma instalação de demonstração com KYC automático. Preserve a `APP_KEY` ao atualizar uma instalação já existente. Para 2FA por e-mail, configure o transporte SMTP e `FLUXO_2FA_EMAIL_ENTREGA=true`.
+Execute `php artisan schedule:work` em outro terminal para processar os agendamentos. Em servidor com cron, use `php artisan schedule:run` a cada minuto. Use `php artisan db:seed --class=DemoSeeder` somente em uma instalação de demonstração: o seeder aprova explicitamente suas contas de exemplo, sem mudar a regra dos cadastros públicos. Preserve a `APP_KEY` ao atualizar uma instalação já existente. Para 2FA por e-mail, configure o transporte SMTP e `FLUXO_2FA_EMAIL_ENTREGA=true`.
 
 Para atualizar uma instalação existente, preserve o banco e o `.env`. Execute `php artisan migrate` e `npm run build`. A migration do catálogo preenche os planos e itens padrão que estiverem ausentes. O painel de compras simuladas aparece quando `FLUXO_SIMULACOES_FINANCEIRAS=true`, já habilitado no Docker Compose local.
+
+A atualização de solicitações inclui uma migration que adiciona o motivo da recusa e o responsável pela decisão em `contas`; decisões antigas são preservadas e podem não ter esses campos. O Dockerfile do Render executa as migrations no início da aplicação. Instalações sem esse startup devem executar `php artisan migrate --force` antes de atender requisições da nova versão e atualizar os caches de configuração e views. Publicar a branch no GitHub, por si só, não comprova que o serviço hospedado já está usando a versão.
 
 ## Administração e API
 
