@@ -42,6 +42,8 @@ jobs:
           coverage: none
           extensions: mbstring, dom, xml, pdo_pgsql, pgsql, curl, fileinfo, openssl
           tools: composer:v2
+      - name: Preparar ambiente dos testes
+        run: touch .env
       - name: Instalar dependências PHP
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Validar arquivos PHP
