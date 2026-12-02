@@ -25,7 +25,7 @@ Fonte primária: `Documentacao/Levantamento-Requisitos-Final.md`, versão 4.0, e
 
 | Requisito | Tela ou operação | Observação |
 | --- | --- | --- |
-| RF01, RF10, RN35 | `/acesso/cadastro` | Cadastro PF/PJ; regras CPF/CNPJ reutilizadas do backend; KYC por configuração existente |
+| RF01, RF10, RN35 | `/acesso/cadastro` | Cadastro PF/PJ; regras CPF/CNPJ reutilizadas do backend; abertura sempre encaminhada para decisão manual em Solicitações |
 | RF02, RF17, RNF11 | `/acesso/entrar`, `/acesso/verificar` | Login via AuthService/Sanctum + sessão web; expiração por inatividade de 15 minutos |
 | RF03 | `/dashboard`, `/extrato` | Saldo e lançamentos reais via ContaService, sem saldo fictício |
 | RF04 | `/pix/chaves` | Cadastro, consulta e revogação de chaves |
@@ -33,7 +33,7 @@ Fonte primária: `Documentacao/Levantamento-Requisitos-Final.md`, versão 4.0, e
 | RF06, RF25 | `/agendamentos` | Agendar, consultar e cancelar; execução depende de worker agendado |
 | RF07, RF12, RF19, RF20 | `/cartoes` | Cartão físico/virtual, bloqueio, limite, compras on-line e débito simulado quando habilitado |
 | RF08, RF15, RN36 | `/pix/receber`, `/pagamentos` | Geração de payload EMV/QR Code e pagamento por linha digitável; leitura/pagamento *direto* por QR EMV ainda não tem endpoint específico no backend atual |
-| RF09, RF18 | `/administracao` e `/administracao/contas` | Segregação CLIENTE vs ATENDENTE/ADMIN, aprovação de KYC e bloqueio de conta |
+| RF09, RF18 | `/administracao`, `/administracao/solicitacoes` e `/administracao/contas` | Segregação CLIENTE vs ATENDENTE/ADMIN; fila pendente, histórico de aprovações/recusas, decisão com data/responsável, motivo de recusa consultável pelo titular e bloqueio de conta |
 | RF09, RF-SEG01/04 | `/administracao/auditoria`, `/administracao/chamados` | Consulta de metadados de auditoria, atendimento e histórico; não expõe snapshots integrais/senhas/CVV |
 | RF14, RF23 | `/pix/limites` | Limites configuráveis dentro dos tetos preaprovados (Service acrescentado) |
 | RF13 | `/perfil` | Bloqueio/desbloqueio preventivo, encerramento da conta e configuração de 2FA |

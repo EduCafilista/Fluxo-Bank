@@ -7,7 +7,6 @@ use App\Models\Cliente;
 use App\Models\Conta;
 use App\Models\LogAuditoria;
 use App\Models\User;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class CadastroService
@@ -56,7 +55,7 @@ class CadastroService
 
             $conta = $this->abrirConta($user, $cliente, $dados['tipo_conta'] ?? ($tipoCliente === Cliente::TIPO_PJ ? 'PJ' : 'CORRENTE'));
 
-            $this->executarKyc($conta);
+            $this->solicitarAnaliseDeAbertura($conta);
 
             app(AuditoriaService::class)->registrar(
                 LogAuditoria::CATEGORIA_ACESSO,
@@ -98,43 +97,14 @@ class CadastroService
         ]);
     }
 
-    private function executarKyc(Conta $conta): void
+    private function solicitarAnaliseDeAbertura(Conta $conta): void
     {
+        // Todo cadastro precisa de uma decisão do backoffice. Ambientes antigos
+        // podem manter FLUXO_KYC_AUTOMATICO=true; essa opção não aprova solicitações.
         $conta->update([
             'status_abertura' => Conta::ABERTURA_EM_ANALISE,
             'status_abertura_atualizado_em' => now(),
         ]);
-
-        if (! config('fluxo.kyc.automatico')) {
-            return;
-        }
-
-        $cliente = $conta->cliente;
-        $aprovado = true;
-
-        if ($cliente->ehPessoaFisica() && $cliente->data_nascimento) {
-            $idade = Carbon::parse($cliente->data_nascimento)->age;
-            $aprovado = $idade >= (int) config('fluxo.kyc.idade_minima');
-        }
-
-        if ($aprovado) {
-            $conta->update([
-                'status_abertura' => Conta::ABERTURA_APROVADA,
-                'status_abertura_atualizado_em' => now(),
-                'status' => Conta::STATUS_ATIVA,
-            ]);
-
-            $cliente->update(['status' => Cliente::STATUS_ATIVO]);
-        } else {
-            $conta->update([
-                'status_abertura' => Conta::ABERTURA_RECUSADA,
-                'status_abertura_atualizado_em' => now(),
-                'status' => Conta::STATUS_BLOQUEADA,
-                'bloqueada' => true,
-            ]);
-
-            $cliente->update(['status' => Cliente::STATUS_BLOQUEADO]);
-        }
     }
 
     private function gerarNumeroConta(): string

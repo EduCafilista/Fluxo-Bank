@@ -34,6 +34,7 @@ class Conta extends Model
     protected $fillable = [
         'user_id', 'cliente_id', 'numero', 'tipo_conta', 'agencia',
         'status', 'status_abertura', 'status_abertura_atualizado_em',
+        'motivo_recusa_abertura', 'abertura_decidida_por',
         'bloqueada', 'bloqueio_backoffice', 'restricao_saque', 'aniversario_rendimento',
     ];
 
@@ -56,6 +57,11 @@ class Conta extends Model
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class);
+    }
+
+    public function aberturaDecididaPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'abertura_decidida_por')->withTrashed();
     }
 
     public function lancamentos(): HasMany

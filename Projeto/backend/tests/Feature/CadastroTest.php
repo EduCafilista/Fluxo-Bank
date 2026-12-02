@@ -33,12 +33,12 @@ class CadastroTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('conta', fn ($numero) => is_string($numero) && $numero !== '')
             ->assertJsonPath('cliente.documento_mascarado', '***.***.***-25')
-            ->assertJsonPath('status_abertura', 'APROVADA');
+            ->assertJsonPath('status_abertura', 'EM_ANALISE');
 
         $this->assertDatabaseHas('users', ['email' => 'carla@fluxo.test']);
-        $this->assertDatabaseHas('clientes', ['cpf' => '52998224725', 'nome' => 'Carla Souza', 'status' => 'ATIVO']);
+        $this->assertDatabaseHas('clientes', ['cpf' => '52998224725', 'nome' => 'Carla Souza', 'status' => 'PENDENTE']);
         $this->assertDatabaseCount('contas', 1);
-        $this->assertDatabaseHas('contas', ['status' => 'ATIVA', 'status_abertura' => 'APROVADA']);
+        $this->assertDatabaseHas('contas', ['status' => 'PENDENTE', 'status_abertura' => 'EM_ANALISE']);
     }
 
     public function test_senha_e_salva_com_hash(): void
@@ -169,7 +169,7 @@ class CadastroTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors('cnpj');
     }
 
-    public function test_kyc_recusa_menor_de_idade(): void
+    public function test_menor_de_idade_tambem_aguarda_decisao_manual(): void
     {
         config()->set('fluxo.kyc.automatico', true);
         $this->postJson("{$this->api}/cadastro", $this->dadosValidos([
@@ -178,8 +178,8 @@ class CadastroTest extends TestCase
             'cpf' => '111.444.777-35',
         ]))
             ->assertCreated()
-            ->assertJsonPath('status_abertura', 'RECUSADA');
+            ->assertJsonPath('status_abertura', 'EM_ANALISE');
 
-        $this->assertDatabaseHas('contas', ['status' => 'BLOQUEADA', 'status_abertura' => 'RECUSADA']);
+        $this->assertDatabaseHas('contas', ['status' => 'PENDENTE', 'status_abertura' => 'EM_ANALISE']);
     }
 }

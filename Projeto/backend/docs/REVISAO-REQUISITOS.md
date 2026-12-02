@@ -6,7 +6,7 @@ A revisão usou o backend fornecido e a documentação da revisão `db484a6`. O 
 
 | ID | Implementação e verificação |
 | --- | --- |
-| RF01 | Autocadastro web e API. O cadastro cria cliente e conta na mesma transação. KYC simulado automático ou encaminhamento para aprovação no painel. |
+| RF01 | Autocadastro web e API. O cadastro cria cliente e conta na mesma transação e sempre aguarda decisão manual em Solicitações, conforme o fluxo solicitado para a Web. A configuração legada de KYC automático não aprova novos cadastros. |
 | RF02 | Login com bcrypt, bloqueio temporário, desafio de seis dígitos e recuperação manual por operador autorizado. A entrega do 2FA por e-mail requer SMTP. |
 | RF03 | O saldo vem dos lançamentos em centavos. A suíte verifica a soma zero das partidas. |
 | RF04 | Cadastro e revogação de chaves por CPF, CNPJ, e-mail, telefone e chave aleatória. |
