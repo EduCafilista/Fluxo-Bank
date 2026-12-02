@@ -23,7 +23,9 @@ class BackofficeController extends Controller
         return response()->json([
             'clientes' => Cliente::count(),
             'contas_por_status' => Conta::groupBy('status')->selectRaw('status, count(*) as total')->pluck('total', 'status'),
-            'contas_pendentes_kyc' => Conta::where('status_abertura', '!=', 'APROVADA')->count(),
+            'contas_pendentes_kyc' => Conta::where('tipo_conta', '!=', 'INSTITUCIONAL')
+                ->where('status', '!=', Conta::STATUS_ENCERRADA)
+                ->whereIn('status_abertura', [Conta::ABERTURA_PENDENTE, Conta::ABERTURA_EM_ANALISE])->count(),
             'transacoes_hoje' => DB::table('transacoes')->whereDate('created_at', now()->toDateString())->count(),
             'chamados_abertos' => ChamadoSuporte::where('status', 'ABERTO')->count(),
             'logs_auditoria' => DB::table('logs_auditoria')->count(),
@@ -47,11 +49,15 @@ class BackofficeController extends Controller
         ]);
     }
 
-    public function aprovarKyc(Conta $conta): JsonResponse
+    public function aprovarKyc(Request $request, Conta $conta): JsonResponse
     {
+        $conta = $this->contas->aprovarAbertura($conta, $request->user());
+
         return response()->json([
-            'mensagem' => 'KYC aprovado: conta ativada.',
-            'conta' => $this->contas->aprovarAbertura($conta),
+            'mensagem' => $conta->bloqueio_backoffice
+                ? 'Solicitação aprovada. O bloqueio administrativo da conta permanece em vigor.'
+                : 'Solicitação aprovada: conta ativada.',
+            'conta' => $conta,
         ]);
     }
 
@@ -61,7 +67,7 @@ class BackofficeController extends Controller
 
         return response()->json([
             'mensagem' => 'KYC recusado.',
-            'conta' => $this->contas->recusarAbertura($conta, $dados['motivo']),
+            'conta' => $this->contas->recusarAbertura($conta, $dados['motivo'], $request->user()),
         ]);
     }
 

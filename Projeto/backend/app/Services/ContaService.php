@@ -8,6 +8,7 @@ use App\Models\ChavePix;
 use App\Models\Cliente;
 use App\Models\Conta;
 use App\Models\Lancamento;
+use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -91,13 +92,30 @@ class ContaService
         });
     }
 
-    public function aprovarAbertura(Conta $conta): Conta
+    public function aprovarAbertura(Conta $conta, ?User $autor = null): Conta
     {
-        return $this->alterar($conta, function (Conta $conta) {
+        $autor = $this->autorDaDecisao($autor);
+
+        return $this->alterar($conta, function (Conta $conta) use ($autor) {
+            // Repetir a mesma decisão não altera o responsável, a data nem envia
+            // outro e-mail. O lock da conta também protege decisões simultâneas.
+            if ($conta->status_abertura === Conta::ABERTURA_APROVADA) {
+                return;
+            }
+
             $this->exigirKycPendente($conta);
+            $cliente = $conta->cliente;
+            $idadeMinima = (int) config('fluxo.kyc.idade_minima', 18);
+            if ($cliente?->ehPessoaFisica() && $cliente->data_nascimento
+                && $cliente->data_nascimento->age < $idadeMinima) {
+                throw new RegraDeNegocioException('A aprovação exige a idade mínima de '.$idadeMinima.' anos. A solicitação permanece em análise.');
+            }
+
             $conta->update([
                 'status_abertura' => Conta::ABERTURA_APROVADA,
                 'status_abertura_atualizado_em' => now(),
+                'abertura_decidida_por' => $autor->id,
+                'motivo_recusa_abertura' => null,
                 'status' => $conta->bloqueio_backoffice ? Conta::STATUS_BLOQUEADA : Conta::STATUS_ATIVA,
                 'bloqueada' => $conta->bloqueio_backoffice,
             ]);
@@ -106,24 +124,37 @@ class ContaService
                 $conta->cliente?->update(['status' => Cliente::STATUS_ATIVO]);
             }
 
-            $this->registrar($conta, 'KYC_APROVADO');
+            $this->registrar($conta, 'KYC_APROVADO', autorId: $autor->id);
             $id = $conta->id;
             DB::afterCommit(fn () => app(NotificacaoAberturaService::class)->enviarDecisao($id, true));
         });
     }
 
-    public function recusarAbertura(Conta $conta, string $motivo): Conta
+    public function recusarAbertura(Conta $conta, string $motivo, ?User $autor = null): Conta
     {
-        return $this->alterar($conta, function (Conta $conta) use ($motivo) {
+        $autor = $this->autorDaDecisao($autor);
+        $motivo = trim($motivo);
+        if ($motivo === '' || mb_strlen($motivo) > 190) {
+            throw new RegraDeNegocioException('Informe o motivo da recusa com até 190 caracteres.');
+        }
+
+        return $this->alterar($conta, function (Conta $conta) use ($motivo, $autor) {
+            if ($conta->status_abertura === Conta::ABERTURA_RECUSADA
+                && $conta->motivo_recusa_abertura === $motivo) {
+                return;
+            }
+
             $this->exigirKycPendente($conta);
             $conta->update([
                 'status_abertura' => Conta::ABERTURA_RECUSADA,
                 'status_abertura_atualizado_em' => now(),
+                'abertura_decidida_por' => $autor->id,
+                'motivo_recusa_abertura' => $motivo,
                 'status' => Conta::STATUS_BLOQUEADA,
                 'bloqueada' => true,
             ]);
             $conta->cliente?->update(['status' => Cliente::STATUS_BLOQUEADO]);
-            $this->registrar($conta, 'KYC_RECUSADO', ['motivo' => $motivo]);
+            $this->registrar($conta, 'KYC_RECUSADO', ['motivo' => $motivo], $autor->id);
             $id = $conta->id;
             DB::afterCommit(fn () => app(NotificacaoAberturaService::class)->enviarDecisao($id, false, $motivo));
         });
@@ -156,13 +187,24 @@ class ContaService
     private function exigirKycPendente(Conta $conta): void
     {
         if (! in_array($conta->status_abertura, [Conta::ABERTURA_PENDENTE, Conta::ABERTURA_EM_ANALISE], true)) {
-            throw new RegraDeNegocioException('O KYC já tem uma decisão registrada.');
+            throw new RegraDeNegocioException('Esta solicitação já foi concluída. Atualize a página para consultar a decisão registrada.', 409);
         }
     }
 
-    private function registrar(Conta $conta, string $evento, array $detalhes = []): void
+    private function autorDaDecisao(?User $autor): User
     {
-        app(AuditoriaService::class)->registrar('MOVIMENTACAO', $evento, $detalhes, 'contas', (string) $conta->id);
+        $autor ??= auth()->user();
+        if (! $autor || ! User::whereKey($autor->id)
+            ->whereIn('perfil', [User::PERFIL_ADMIN, User::PERFIL_ATENDENTE])->exists()) {
+            throw new RegraDeNegocioException('A decisão de abertura exige acesso à administração.', 403);
+        }
+
+        return $autor;
+    }
+
+    private function registrar(Conta $conta, string $evento, array $detalhes = [], ?int $autorId = null): void
+    {
+        app(AuditoriaService::class)->registrar('MOVIMENTACAO', $evento, $detalhes, 'contas', (string) $conta->id, usuarioId: $autorId);
     }
 
     public function resumoDoDia(Conta $conta): array

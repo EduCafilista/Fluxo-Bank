@@ -106,7 +106,7 @@ class AuthWebController extends Controller
     {
         $servico->cadastrarCliente($request->validated());
 
-        return redirect()->route('web.login')->with('sucesso', 'Cadastro recebido. Faça login para acompanhar a abertura da conta.');
+        return redirect()->route('web.login')->with('sucesso', 'Solicitação de abertura enviada para análise da administração. Faça login para acompanhar a aprovação ou a recusa.');
     }
 
     public function recoveryPage()

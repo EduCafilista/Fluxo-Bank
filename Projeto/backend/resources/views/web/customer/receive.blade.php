@@ -7,7 +7,7 @@
 <section class="panel" style="margin-top:24px"><div class="panel-header"><h2>Histórico de cobranças</h2><span class="pill blue">{{ $historico->total() }} solicitações</span></div>
 @forelse($historico as $registro)
 @php($situacao = $registro->situacao())
-<div class="detail-list" style="margin-bottom:18px;border-bottom:1px solid #e2e8f0;padding-bottom:14px">
+<div class="detail-list" style="margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:14px">
 <div class="detail-item"><span class="key">TXID</span><strong>{{ $registro->txid }}</strong></div>
 <div class="detail-item"><span class="key">Valor</span><strong>R$ {{ number_format($registro->valor_centavos/100,2,',','.') }}</strong></div>
 <div class="detail-item"><span class="key">Situação</span><span class="pill {{ $situacao==='PAGA'?'green':($situacao==='ATIVA'?'blue':'orange') }}">{{ $situacao }}</span></div>
