@@ -1,2 +1,28 @@
 Documentacao.zip
 Projeto.zip
+
+# Android - arquivos locais e gerados
+/Projeto/mobile/.gradle/
+/Projeto/mobile/.idea/
+/Projeto/mobile/.kotlin/
+/Projeto/mobile/**/build/
+/Projeto/mobile/**/.cxx/
+/Projeto/mobile/**/.externalNativeBuild/
+/Projeto/mobile/**/local.properties
+/Projeto/mobile/**/*.iml
+/Projeto/mobile/**/captures/
+/Projeto/mobile/**/keystore.properties
+/Projeto/mobile/**/signing.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+FluxoApp.rar
+
+# Configuracoes locais e segredos
+.env
+.env.*
+!.env.example
+!.env.*.example
+.DS_Store
+Thumbs.db
