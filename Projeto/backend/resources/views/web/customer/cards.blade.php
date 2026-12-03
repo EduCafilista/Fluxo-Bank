@@ -1,7 +1,7 @@
 @extends('web.layouts.app', ['title' => 'Cartões'])
 
 @section('content')
-@include('web.components.heading', ['heading' => 'Meus cartões', 'subtitle' => 'Gerencie seus cartões físicos e virtuais.'])
+@include('web.components.heading', ['heading' => 'Meus cartões', 'subtitle' => 'Gerencie seus cartões físicos e virtuais.', 'actionLabel' => 'Acompanhar solicitações', 'actionUrl' => route('web.support')])
 
 <div class="grid grid-main">
     <div class="stack">
@@ -63,14 +63,15 @@
                         @endif
                     </div>
                     <hr class="panel-divider">
-                    <form class="form-actions form-end" method="post" action="{{ route('web.cards.limit', $cartao) }}">
+                    <p class="muted sm" id="limite-ajuda-{{ $cartao->id }}">Reduções de limite são imediatas. Aumentos seguem para análise e só são aplicados após a aprovação, respeitando o limite máximo do cartão.</p>
+                    <form class="form-actions form-end" method="post" action="{{ route('web.cards.limit', $cartao) }}" data-confirm="Confirmar o ajuste de limite? Reduções são aplicadas agora; aumentos ficam em análise até a aprovação.">
                         @csrf
                         @method('PATCH')
                         <div class="field">
                             <label for="limite-{{ $cartao->id }}">Limite desejado (R$)</label>
-                            <input id="limite-{{ $cartao->id }}" name="valor" inputmode="decimal" placeholder="1000,00" required>
+                            <input id="limite-{{ $cartao->id }}" name="valor" inputmode="decimal" maxlength="24" placeholder="1000,00" aria-describedby="limite-ajuda-{{ $cartao->id }}" required>
                         </div>
-                        <button class="btn btn-outline" type="submit">Ajustar limite</button>
+                        <button class="btn btn-outline" type="submit">Enviar ajuste de limite</button>
                     </form>
                 @endif
             </section>

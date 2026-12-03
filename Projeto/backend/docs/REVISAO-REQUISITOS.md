@@ -6,20 +6,20 @@ A revisão usou o backend fornecido e a documentação da revisão `db484a6`. O 
 
 | ID | Implementação e verificação |
 | --- | --- |
-| RF01 | Autocadastro web e API. O cadastro cria cliente e conta na mesma transação e sempre aguarda decisão manual em Solicitações, conforme o fluxo solicitado para a Web. A configuração legada de KYC automático não aprova novos cadastros. |
+| RF01 | Autocadastro web e API. O cadastro cria cliente e conta na mesma transação e sempre aguarda decisão manual em Solicitações e chamados, conforme o fluxo solicitado para a Web. A configuração legada de KYC automático não aprova novos cadastros. |
 | RF02 | Login com bcrypt, bloqueio temporário, desafio de seis dígitos e recuperação manual por operador autorizado. A entrega do 2FA por e-mail requer SMTP. |
 | RF03 | O saldo vem dos lançamentos em centavos. A suíte verifica a soma zero das partidas. |
 | RF04 | Cadastro e revogação de chaves por CPF, CNPJ, e-mail, telefone e chave aleatória. |
 | RF05 | Revisão de favorecido e valor na web. A efetivação verifica saldo, limites e status sob lock e grava partidas dobradas. A regra de localização do Pix permanece parcial, conforme a seção de regras de negócio. |
 | RF06 | Transferências futuras, repetição mensal, pagamentos de boleto, notificação no painel após execução e comprovante PDF. Execução depende do scheduler. |
-| RF07 | Emissão, geração de virtual, bloqueio e ajuste de limites nas telas e na API. |
+| RF07 | Emissão, geração de virtual e bloqueio nas telas e na API. Reduções do limite do cartão são imediatas; aumentos aguardam aprovação ADMIN na central. |
 | RF08 | Pagamento de cobranças Pix do Fluxo com leitura de imagem ou código EMV e boletos simulados por formato de 44, 47 ou 48 dígitos. A validação de boleto cobre formato e valor informado na simulação. |
-| RF09 | Backoffice e administração no mesmo painel. Gestão de usuários com cadastro, edição, exclusão e ajuste de perfis. Contas e KYC, limites Pix, bloqueios, suporte e auditoria. |
+| RF09 | Backoffice e administração no mesmo painel. Gestão de usuários com cadastro, edição, exclusão e ajuste de perfis. Contas e KYC, limites Pix, bloqueios, auditoria e central única de solicitações e chamados. Alteração cadastral, aumentos de limites, desbloqueio e encerramento solicitados pelo cliente aguardam aprovação ADMIN. |
 | RF10 | Cadastro PF e PJ com validação matemática de CPF/CNPJ. PJ inclui razão social e representante legal. |
 | RF11 | Corrente, Poupança, Salário e PJ com vínculo conforme o tipo de pessoa. Regras de movimentação próprias por modalidade além da segregação de cadastro permanecem parciais. |
 | RF12 | Cartões físicos e virtuais de débito e crédito. A emissão virtual exige um físico ativo. |
-| RF13 | O cliente pode bloquear preventivamente a própria conta. A administração pode reverter bloqueios por fraude. |
-| RF14 | Ajuste de limites na web e API, dentro dos tetos aprovados. |
+| RF13 | O cliente bloqueia preventivamente a própria conta de imediato. O desbloqueio solicitado pelo titular aguarda aprovação ADMIN, inclusive quando existe bloqueio por fraude. |
+| RF14 | Reduções de limites imediatas na web e API; aumentos via solicitação e aprovação ADMIN, dentro dos tetos da instituição. A decisão revalida os limites vigentes. |
 | RF15 | Geração de payload EMV e renderização da imagem do QR na web. |
 | RF16 | Controllers, models, views, resources e services reutilizados. |
 | RF17 | Sanctum na API e vínculo entre sessão web e token. A web invalida a sessão após 15 minutos sem atividade. |

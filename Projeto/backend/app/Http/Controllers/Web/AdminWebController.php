@@ -7,59 +7,50 @@ use App\Models\ChamadoSuporte;
 use App\Models\Cliente;
 use App\Models\Conta;
 use App\Models\LogAuditoria;
+use App\Models\User;
+use App\Services\CentralAtendimentoService;
+use App\Services\ChamadoSuporteService;
 use App\Services\ConfiguracaoLimitePixService;
 use App\Services\ContaService;
 use App\Services\LimitePixService;
 use App\Services\RecuperacaoSenhaService;
+use App\Services\SolicitacaoContaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AdminWebController extends Controller
 {
-    public function dashboard()
+    public function dashboard(CentralAtendimentoService $central)
     {
         return view('web.admin.dashboard', [
             'clientes' => Cliente::count(),
             'contas' => Conta::where('tipo_conta', '!=', 'INSTITUCIONAL')->count(),
-            'pendentes' => Conta::where('tipo_conta', '!=', 'INSTITUCIONAL')->whereIn('status_abertura', [Conta::ABERTURA_PENDENTE, Conta::ABERTURA_EM_ANALISE])->where('status', '!=', Conta::STATUS_ENCERRADA)->count(),
+            'pendentes' => $central->totais()['pendentes'],
             'transacoesHoje' => DB::table('transacoes')->whereDate('created_at', now()->toDateString())->count(),
-            'chamadosAbertos' => ChamadoSuporte::where('status', 'ABERTO')->count(),
+            'chamadosAbertos' => ChamadoSuporte::where('tipo', 'SUPORTE')->where('status', 'ABERTO')->count(),
             'registrosAuditoria' => LogAuditoria::count(),
             'recentes' => Conta::with(['cliente', 'user'])->where('tipo_conta', '!=', 'INSTITUCIONAL')->latest('id')->limit(6)->get(),
             'ultimosLogs' => LogAuditoria::latest('id')->limit(6)->get(),
         ]);
     }
 
-    public function solicitacoes(Request $request)
+    public function solicitacoes(Request $request, CentralAtendimentoService $central)
     {
-        $filtros = $request->validate(['status' => 'nullable|in:pendentes,aprovadas,recusadas,todas']);
+        $filtros = $request->validate([
+            'status' => ['nullable', Rule::in(CentralAtendimentoService::ESTADOS)],
+            'tipo' => ['nullable', Rule::in(['todas', ...array_keys(CentralAtendimentoService::TIPOS)])],
+        ]);
         $status = $filtros['status'] ?? 'pendentes';
-        $consulta = Conta::query()->where('tipo_conta', '!=', 'INSTITUCIONAL')
-            ->where(fn ($q) => $q->where('status', '!=', Conta::STATUS_ENCERRADA)
-                ->orWhereIn('status_abertura', [Conta::ABERTURA_APROVADA, Conta::ABERTURA_RECUSADA]));
-        $quantidades = (clone $consulta)->selectRaw('status_abertura, count(*) as total')
-            ->groupBy('status_abertura')->pluck('total', 'status_abertura');
-        $totais = [
-            'pendentes' => (int) ($quantidades[Conta::ABERTURA_PENDENTE] ?? 0) + (int) ($quantidades[Conta::ABERTURA_EM_ANALISE] ?? 0),
-            'aprovadas' => (int) ($quantidades[Conta::ABERTURA_APROVADA] ?? 0),
-            'recusadas' => (int) ($quantidades[Conta::ABERTURA_RECUSADA] ?? 0),
-        ];
-        $totais['todas'] = array_sum($totais);
-
-        if ($status === 'pendentes') {
-            $consulta->whereIn('status_abertura', [Conta::ABERTURA_PENDENTE, Conta::ABERTURA_EM_ANALISE])->oldest('id');
-        } else {
-            if ($status !== 'todas') {
-                $consulta->where('status_abertura', $status === 'aprovadas' ? Conta::ABERTURA_APROVADA : Conta::ABERTURA_RECUSADA);
-            }
-            $consulta->latest('status_abertura_atualizado_em')->latest('id');
-        }
+        $tipo = $filtros['tipo'] ?? 'todas';
 
         return view('web.admin.requests', [
-            'solicitacoes' => $consulta->with(['cliente', 'user', 'aberturaDecididaPor'])->paginate(15)->withQueryString(),
+            'atendimentos' => $central->listar($status, $tipo),
             'status' => $status,
-            'totais' => $totais,
+            'tipo' => $tipo,
+            'tipos' => CentralAtendimentoService::TIPOS,
+            'totais' => $central->totais($tipo),
         ]);
     }
 
@@ -149,21 +140,48 @@ class AdminWebController extends Controller
 
     public function chamados(Request $request)
     {
-        $consulta = ChamadoSuporte::with('user:id,name,email');
-        if ($request->filled('status')) {
-            $consulta->where('status', $request->query('status'));
-        }
+        $status = match ($request->query('status')) {
+            'ABERTO' => 'pendentes',
+            'EM_ATENDIMENTO' => 'em_atendimento',
+            'RESOLVIDO' => 'resolvidas',
+            default => 'todas',
+        };
 
-        return view('web.admin.tickets', ['chamados' => $consulta->latest('id')->paginate(15)->withQueryString()]);
+        return redirect()->route('web.admin.requests', ['tipo' => 'SUPORTE', 'status' => $status]);
     }
 
-    public function responder(Request $request, ChamadoSuporte $chamado): RedirectResponse
+    public function chamado(Request $request, ChamadoSuporte $chamado)
+    {
+        return view('web.admin.ticket', [
+            'chamado' => $chamado->load(['user', 'conta.cliente', 'cartao', 'atendente', 'decisor']),
+            'podeDecidir' => $request->user('web')->perfil === User::PERFIL_ADMIN,
+        ]);
+    }
+
+    public function responder(Request $request, ChamadoSuporte $chamado, ChamadoSuporteService $servico): RedirectResponse
     {
         $dados = $request->validate(['resposta' => 'required|string|max:4000', 'status' => 'required|in:EM_ATENDIMENTO,RESOLVIDO']);
-        $chamado->update(['resposta' => $dados['resposta'], 'status' => $dados['status'],
-            'atendente_id' => $request->user('web')->id, 'respondido_em' => now()]);
+        $servico->responder($chamado, $request->user('web'), $dados['resposta'], $dados['status']);
 
-        return back()->with('sucesso', 'Chamado atualizado.');
+        return redirect()->route('web.admin.tickets.show', $chamado)->with('sucesso', 'Atendimento atualizado.');
+    }
+
+    public function aprovarSolicitacao(Request $request, ChamadoSuporte $chamado, SolicitacaoContaService $servico): RedirectResponse
+    {
+        $dados = $request->validate(['resposta' => 'nullable|string|max:4000']);
+        $servico->aprovar($chamado, $request->user('web'), $dados['resposta'] ?? 'Solicitação aprovada e alteração aplicada.');
+
+        return redirect()->route('web.admin.tickets.show', $chamado)
+            ->with('sucesso', 'Solicitação aprovada. A alteração foi aplicada e o titular pode consultar a decisão.');
+    }
+
+    public function recusarSolicitacao(Request $request, ChamadoSuporte $chamado, SolicitacaoContaService $servico): RedirectResponse
+    {
+        $dados = $request->validate(['resposta' => 'required|string|min:3|max:4000']);
+        $servico->recusar($chamado, $request->user('web'), $dados['resposta']);
+
+        return redirect()->route('web.admin.tickets.show', $chamado)
+            ->with('sucesso', 'Solicitação recusada. O motivo está disponível ao titular.');
     }
 
     public function auditoria(Request $request)

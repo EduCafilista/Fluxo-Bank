@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\ChamadoSuporte;
 use App\Models\Conta;
+use App\Models\User;
+use App\Services\SolicitacaoContaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -50,8 +53,11 @@ class ContaTest extends TestCase
         $this->assertSame(Conta::STATUS_BLOQUEADA, $user->conta->refresh()->status);
 
         $this->withHeaders($h)->deleteJson("{$this->api}/conta/bloqueio")
-            ->assertOk()
-            ->assertJsonPath('conta.bloqueada', false);
+            ->assertStatus(202)
+            ->assertJsonPath('conta.bloqueada', true)
+            ->assertJsonPath('solicitacao.tipo', 'DESBLOQUEIO_CONTA');
+        app(SolicitacaoContaService::class)->aprovar(ChamadoSuporte::where('user_id', $user->id)->firstOrFail(), User::factory()->backoffice('ADMIN')->create(), 'Desbloqueio conferido.');
+        $this->assertFalse($user->conta->refresh()->bloqueada);
     }
 
     public function test_encerramento_exige_saldo_zero(): void
@@ -69,7 +75,9 @@ class ContaTest extends TestCase
         $user = $this->usuarioComConta();
         $h = $this->autenticarSem2fa($user);
 
-        $this->withHeaders($h)->deleteJson("{$this->api}/conta")->assertOk();
+        $this->withHeaders($h)->deleteJson("{$this->api}/conta")->assertStatus(202);
+        $this->assertSame(Conta::STATUS_ATIVA, $user->conta->refresh()->status);
+        app(SolicitacaoContaService::class)->aprovar(ChamadoSuporte::where('user_id', $user->id)->firstOrFail(), User::factory()->backoffice('ADMIN')->create(), 'Encerramento conferido.');
         $this->assertSame(Conta::STATUS_ENCERRADA, $user->conta->refresh()->status);
     }
 

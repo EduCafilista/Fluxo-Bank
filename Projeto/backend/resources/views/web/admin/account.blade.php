@@ -5,7 +5,7 @@
     $gerenciavel = !$conta->estaEncerrada() && $conta->tipo_conta !== 'INSTITUCIONAL';
     $kycPendente = in_array($conta->status_abertura, ['PENDENTE', 'EM_ANALISE'], true);
 @endphp
-<a class="back-link" href="{{ route('web.admin.requests') }}">← Solicitações de abertura</a>
+<a class="back-link" href="{{ route('web.admin.requests') }}">← Solicitações e chamados</a>
 @include('web.components.heading', ['heading' => 'Conta '.$conta->numero, 'subtitle' => $conta->cliente?->nomeExibicao() ?? $conta->user?->name ?? 'Titular indisponível'])
 
 <div class="grid grid-main">

@@ -123,9 +123,12 @@ Route::middleware([WebAuthenticated::class, ContextoAuditoria::class, 'throttle:
         Route::post('/contas/{conta}/recusar', [AdminWebController::class, 'recusar'])->name('accounts.reject');
         Route::post('/contas/{conta}/bloquear', [AdminWebController::class, 'bloquear'])->name('accounts.block');
         Route::get('/chamados', [AdminWebController::class, 'chamados'])->name('tickets');
+        Route::get('/chamados/{chamado}', [AdminWebController::class, 'chamado'])->name('tickets.show');
         Route::patch('/chamados/{chamado}', [AdminWebController::class, 'responder'])->name('tickets.reply');
         Route::get('/auditoria', [AdminWebController::class, 'auditoria'])->name('audit');
         Route::middleware(WebAdmin::class)->group(function () {
+            Route::post('/chamados/{chamado}/aprovar', [AdminWebController::class, 'aprovarSolicitacao'])->name('tickets.approve');
+            Route::post('/chamados/{chamado}/recusar', [AdminWebController::class, 'recusarSolicitacao'])->name('tickets.refuse');
             Route::post('/contas/{conta}/desbloquear', [AdminWebController::class, 'desbloquear'])->name('accounts.unblock');
             Route::patch('/contas/{conta}/limites', [AdminWebController::class, 'ajustarLimites'])->name('accounts.limits');
             Route::delete('/contas/{conta}', [AdminWebController::class, 'encerrar'])->name('accounts.close');

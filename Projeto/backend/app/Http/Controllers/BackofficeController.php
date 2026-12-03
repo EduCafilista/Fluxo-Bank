@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\ChamadoSuporteResource;
 use App\Models\ChamadoSuporte;
 use App\Models\Cliente;
 use App\Models\Conta;
+use App\Services\ChamadoSuporteService;
 use App\Services\ContaService;
 use App\Services\RecuperacaoSenhaService;
 use Illuminate\Http\JsonResponse;
@@ -83,26 +85,24 @@ class BackofficeController extends Controller
 
     public function chamados(): JsonResponse
     {
+        $chamados = ChamadoSuporte::with('user:id,name,email')->latest('id')->paginate(50);
+        $chamados->setCollection($chamados->getCollection()->map(fn ($chamado) => new ChamadoSuporteResource($chamado)));
+
         return response()->json([
-            'chamados' => ChamadoSuporte::with('user:id,name,email')->latest('id')->paginate(50),
+            'chamados' => $chamados,
         ]);
     }
 
-    public function responderChamado(Request $request, ChamadoSuporte $chamado): JsonResponse
+    public function responderChamado(Request $request, ChamadoSuporte $chamado, ChamadoSuporteService $servico): JsonResponse
     {
         $dados = $request->validate([
-            'resposta' => 'required|string',
+            'resposta' => 'required|string|max:4000',
             'status' => 'nullable|in:EM_ATENDIMENTO,RESOLVIDO',
         ]);
 
-        $chamado->update([
-            'resposta' => $dados['resposta'],
-            'status' => $dados['status'] ?? ChamadoSuporte::STATUS_RESOLVIDO,
-            'atendente_id' => $request->user()->id,
-            'respondido_em' => now(),
-        ]);
+        $chamado = $servico->responder($chamado, $request->user(), $dados['resposta'], $dados['status'] ?? ChamadoSuporte::STATUS_RESOLVIDO);
 
-        return response()->json(['mensagem' => 'Chamado respondido.', 'chamado' => $chamado->refresh()]);
+        return response()->json(['mensagem' => 'Chamado respondido.', 'chamado' => new ChamadoSuporteResource($chamado)]);
     }
 
     public function gerarCodigoRecuperacaoSenha(Request $request, ?Conta $conta = null): JsonResponse
