@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+ xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/fluxo_bg">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:fillViewport="true">
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp"
+            android:paddingTop="20dp" android:paddingBottom="12dp">
+
+
+        <TextView android:id="@+id/tvTitulo" style="@style/Fluxo.Title"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="Assinaturas" />
+        <TextView android:id="@+id/tvSubtitulo" style="@style/Fluxo.Subtitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="Gerencie os serviços do seu plano" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:background="@drawable/bg_saldo"
+            android:orientation="vertical" android:padding="20dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Meu plano"
+                android:textColor="@color/fluxo_on_header_muted" android:textSize="13sp" />
+            <TextView android:id="@+id/tvPlano" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:text="Conta Fluxo" android:textColor="#FFFFFF"
+                android:textSize="20sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvPlanoInfo" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:text="Carregando…" android:textColor="@color/fluxo_on_header_muted"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <TextView style="@style/Fluxo.Section"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:text="Cobranças recorrentes" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:indeterminate="true" android:visibility="gone"
+            app:trackCornerRadius="4dp" app:indicatorColor="@color/fluxo_primary" app:trackColor="@color/fluxo_primary_soft" />
+        <TextView android:id="@+id/tvErro" style="@style/Fluxo.Error"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <LinearLayout android:id="@+id/containerAssinaturas" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="12dp" />
+
+        <TextView android:id="@+id/tvVazio" style="@style/Fluxo.Subtitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Nenhuma assinatura encontrada no seu extrato." android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAdicionar" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:text="Adicionar item" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRemover" style="@style/Fluxo.Button.Outline" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Remover item" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancelarAssinatura" style="@style/Fluxo.Button.Danger" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Cancelar assinatura" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <include android:id="@+id/bottomNav" layout="@layout/view_bottom_nav" />
+</LinearLayout>

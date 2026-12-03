@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+ xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="8dp">
+    <TextView android:id="@+id/tvTetos" style="@style/Fluxo.Caption" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:visibility="gone" />
+        <TextView style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Por transação (R$)" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilTransacao" style="@style/Fluxo.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etTransacao" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:hint="Ex.: 5000,00" android:textColorHint="#94A3B8"
+                android:inputType="numberDecimal" android:digits="0123456789.," />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Diário (R$)" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilDiario" style="@style/Fluxo.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etDiario" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:hint="Ex.: 10000,00" android:textColorHint="#94A3B8"
+                android:inputType="numberDecimal" android:digits="0123456789.," />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Noturno (R$)" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilNoturno" style="@style/Fluxo.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etNoturno" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:hint="Ex.: 1000,00" android:textColorHint="#94A3B8"
+                android:inputType="numberDecimal" android:digits="0123456789.," />
+        </com.google.android.material.textfield.TextInputLayout>
+</LinearLayout>

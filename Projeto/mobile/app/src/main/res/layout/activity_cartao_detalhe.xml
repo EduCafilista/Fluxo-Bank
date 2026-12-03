@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+ xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/fluxo_bg">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:fillViewport="true">
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp"
+            android:paddingTop="20dp" android:paddingBottom="12dp">
+
+
+        <TextView android:id="@+id/tvTitulo" style="@style/Fluxo.Title"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="Detalhes do Cartão" />
+        <TextView android:id="@+id/tvSubtitulo" style="@style/Fluxo.Subtitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="Controle completo do seu cartão" />
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp">
+            <include android:id="@+id/cartao" layout="@layout/item_cartao" />
+        </FrameLayout>
+        <LinearLayout android:id="@+id/layoutLimite" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="6dp" android:visibility="gone">
+            <TextView style="@style/Fluxo.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Limite disponível" />
+            <TextView android:id="@+id/tvLimite" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:textColor="@color/fluxo_text" android:textSize="17sp"
+                android:textStyle="bold" tools:text="R$ 3.850,00 de R$ 5.000,00" />
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/indLimite" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:max="1000" app:trackThickness="8dp"
+                app:trackCornerRadius="4dp" app:indicatorColor="@color/fluxo_primary" app:trackColor="@color/fluxo_track" />
+        </LinearLayout>
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:indeterminate="true" android:visibility="gone"
+            app:trackCornerRadius="4dp" app:indicatorColor="@color/fluxo_primary" app:trackColor="@color/fluxo_primary_soft" />
+        <TextView android:id="@+id/tvErro" style="@style/Fluxo.Error"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <LinearLayout android:id="@+id/containerOpcoes" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="20dp" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <include android:id="@+id/bottomNav" layout="@layout/view_bottom_nav" />
+</LinearLayout>

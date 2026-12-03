@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView
+ xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="@color/fluxo_bg">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="24dp">
+
+
+        <TextView android:id="@+id/tvTitulo" style="@style/Fluxo.Title"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="Pagar com QR Code" />
+        <TextView android:id="@+id/tvSubtitulo" style="@style/Fluxo.Subtitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="Escaneie o QR Code ou cole o Pix copia e cola" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEscanear" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:text="Escanear QR Code" />
+
+        <TextView style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ou cole o código" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilCodigo" style="@style/Fluxo.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etCodigo" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:hint="Pix copia e cola" android:textColorHint="#94A3B8"
+                android:inputType="textMultiLine|textNoSuggestions" android:maxLength="512" android:maxLines="4" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRevisar" style="@style/Fluxo.Button.Outline" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Continuar" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:indeterminate="true" android:visibility="gone"
+            app:trackCornerRadius="4dp" app:indicatorColor="@color/fluxo_primary" app:trackColor="@color/fluxo_primary_soft" />
+        <TextView android:id="@+id/tvErro" style="@style/Fluxo.Error"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <LinearLayout android:id="@+id/layoutRevisao" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="24dp" android:visibility="gone">
+            <TextView style="@style/Fluxo.Section" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Confira antes de pagar" />
+            <TextView android:id="@+id/tvValor" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:textColor="@color/fluxo_text" android:textSize="32sp"
+                android:textStyle="bold" tools:text="R$ 250,00" />
+            <com.google.android.material.card.MaterialCardView style="@style/Fluxo.Card"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp">
+                <LinearLayout android:id="@+id/containerDados" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:orientation="vertical"
+                    android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="20dp" android:paddingBottom="6dp" />
+            </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnConfirmar" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:text="Confirmar pagamento" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancelar" style="@style/Fluxo.Button.Outline" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Cancelar" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

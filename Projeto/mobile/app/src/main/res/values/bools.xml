@@ -1,0 +1,4 @@
+<resources>
+    <!-- Ícones escuros na barra de status (tema claro) -->
+    <bool name="fluxo_light_bars">true</bool>
+</resources>

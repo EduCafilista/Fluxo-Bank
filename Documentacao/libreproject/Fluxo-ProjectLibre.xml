@@ -6,14 +6,14 @@
   <Company>UNIUBE - Projetos de Software II</Company>
   <Manager>Grupo 1 - Fluxo</Manager>
   <Author>Grupo 1 - Fluxo</Author>
-  <Subject>Checkpoint 1 - Grupo 1</Subject>
-  <Notes>Projeto Fluxo - Sistema Bancario Digital. Banco digital academico com interfaces web (Blade + Tailwind) e mobile (React Native com Expo), backend em Laravel e banco PostgreSQL, hospedado no Render. Disciplina Projetos de Software II - UNIUBE - Prof. Marcus Colantoni. Grupo 1.</Notes>
+  <Subject>Checkpoint 4 - Grupo 1</Subject>
+  <Notes>Projeto Fluxo - Sistema Bancario Digital. Banco digital academico com interfaces web (Blade + Tailwind) e mobile (Android nativo em Java), backend Laravel e PostgreSQL, hospedagem Render. Disciplina Projetos de Software II - UNIUBE - Prof. Marcus Colantoni. Grupo 1. Revisao de andamento em 03/12/2026: percentuais estimados com base nos artefatos disponiveis; entregas e validacoes nao comprovadas permanecem pendentes. Datas planejadas e estudos historicos preservados.</Notes>
   <CreationDate>2026-02-23T19:00:00</CreationDate>
   <StartDate>2026-02-23T19:00:00</StartDate>
   <FinishDate>2026-12-03T23:00:00</FinishDate>
   <ScheduleFromStart>1</ScheduleFromStart>
-  <CurrentDate>2026-10-01T08:00:00</CurrentDate>
-  <StatusDate>2026-10-01T08:00:00</StatusDate>
+  <CurrentDate>2026-12-03T15:00:00</CurrentDate>
+  <StatusDate>2026-12-03T15:00:00</StatusDate>
   <CalendarUID>1</CalendarUID>
   <DefaultStartTime>19:00:00</DefaultStartTime>
   <DefaultFinishTime>23:00:00</DefaultFinishTime>
@@ -90,8 +90,8 @@
       <Work>PT1926H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>1</Summary>
-      <PercentComplete>65</PercentComplete>
-      <PercentWorkComplete>65</PercentWorkComplete>
+      <PercentComplete>96</PercentComplete>
+      <PercentWorkComplete>96</PercentWorkComplete>
       <ConstraintType>0</ConstraintType>
       <ConstraintDate>2026-02-23T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -679,8 +679,8 @@
       <Work>PT192H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>1</Summary>
-      <PercentComplete>35</PercentComplete>
-      <PercentWorkComplete>35</PercentWorkComplete>
+      <PercentComplete>95</PercentComplete>
+      <PercentWorkComplete>95</PercentWorkComplete>
       <ConstraintType>0</ConstraintType>
       <ConstraintDate>2026-08-18T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -813,8 +813,8 @@
       <Work>PT12H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-08-25T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -975,8 +975,8 @@
       <Work>PT16H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-08-29T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1002,8 +1002,8 @@
       <Work>PT10H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>50</PercentComplete>
-      <PercentWorkComplete>50</PercentWorkComplete>
+      <PercentComplete>75</PercentComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-08-23T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1029,8 +1029,8 @@
       <Work>PT4H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>50</PercentComplete>
+      <PercentWorkComplete>50</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-08-24T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1056,8 +1056,8 @@
       <Work>PT8H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-08-31T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1083,8 +1083,8 @@
       <Work>PT8H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-01T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1110,8 +1110,8 @@
       <Work>PT4H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>50</PercentComplete>
+      <PercentWorkComplete>50</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-02T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1164,8 +1164,8 @@
       <Work>PT0H0M0S</Work>
       <Milestone>1</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-03T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1191,8 +1191,8 @@
       <Work>PT224H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>1</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>92</PercentComplete>
+      <PercentWorkComplete>92</PercentWorkComplete>
       <ConstraintType>0</ConstraintType>
       <ConstraintDate>2026-09-04T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1217,8 +1217,8 @@
       <Work>PT16H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-04T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1244,8 +1244,8 @@
       <Work>PT10H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-04T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1257,7 +1257,7 @@
     <Task>
       <UID>45</UID>
       <ID>45</ID>
-      <Name>Setup do projeto Expo no monorepo</Name>
+      <Name>Setup do projeto Android nativo (Java / Android Studio) e integracao ao monorepo</Name>
       <Active>1</Active>
       <Manual>0</Manual>
       <Type>1</Type>
@@ -1271,8 +1271,8 @@
       <Work>PT16H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>75</PercentComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-05T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1325,8 +1325,8 @@
       <Work>PT26H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>50</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>75</PercentComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-07T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1352,8 +1352,8 @@
       <Work>PT18H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>50</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>75</PercentComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-13T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1460,8 +1460,8 @@
       <Work>PT20H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-11T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1487,8 +1487,8 @@
       <Work>PT18H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-13T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1514,8 +1514,8 @@
       <Work>PT18H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-13T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1568,8 +1568,8 @@
       <Work>PT4H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>50</PercentComplete>
+      <PercentWorkComplete>50</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-16T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1622,8 +1622,8 @@
       <Work>PT272H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>1</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>98</PercentComplete>
+      <PercentWorkComplete>98</PercentWorkComplete>
       <ConstraintType>0</ConstraintType>
       <ConstraintDate>2026-09-18T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1648,8 +1648,8 @@
       <Work>PT16H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-18T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1675,8 +1675,8 @@
       <Work>PT44H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-09-21T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1702,8 +1702,8 @@
       <Work>PT36H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-01T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1729,8 +1729,8 @@
       <Work>PT36H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-09T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1756,8 +1756,8 @@
       <Work>PT32H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-17T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1783,8 +1783,8 @@
       <Work>PT18H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-14T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1810,8 +1810,8 @@
       <Work>PT14H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-15T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1837,8 +1837,8 @@
       <Work>PT16H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-17T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1864,8 +1864,8 @@
       <Work>PT14H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-18T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1891,8 +1891,8 @@
       <Work>PT10H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>90</PercentComplete>
+      <PercentWorkComplete>90</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-18T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1918,8 +1918,8 @@
       <Work>PT20H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-17T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1945,8 +1945,8 @@
       <Work>PT8H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>60</PercentComplete>
+      <PercentWorkComplete>60</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-20T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1972,8 +1972,8 @@
       <Work>PT4H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-20T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -1999,8 +1999,8 @@
       <Work>PT4H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>50</PercentComplete>
+      <PercentWorkComplete>50</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-21T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2053,8 +2053,8 @@
       <Work>PT518H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>1</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>91</PercentComplete>
+      <PercentWorkComplete>91</PercentWorkComplete>
       <ConstraintType>0</ConstraintType>
       <ConstraintDate>2026-10-23T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2079,8 +2079,8 @@
       <Work>PT36H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-23T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2106,8 +2106,8 @@
       <Work>PT38H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-31T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2133,8 +2133,8 @@
       <Work>PT32H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-11-08T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2160,8 +2160,8 @@
       <Work>PT26H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-11-15T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2187,8 +2187,8 @@
       <Work>PT24H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>90</PercentComplete>
+      <PercentWorkComplete>90</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-11-21T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2200,7 +2200,7 @@
     <Task>
       <UID>80</UID>
       <ID>80</ID>
-      <Name>App Mobile (Expo) - login e autenticacao com a API</Name>
+      <Name>App Mobile (Android / Java) - login e autenticacao com a API</Name>
       <Active>1</Active>
       <Manual>0</Manual>
       <Type>1</Type>
@@ -2214,8 +2214,8 @@
       <Work>PT36H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-23T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2227,7 +2227,7 @@
     <Task>
       <UID>81</UID>
       <ID>81</ID>
-      <Name>App Mobile (Expo) - dashboard, saldo e extrato</Name>
+      <Name>App Mobile (Android / Java) - dashboard, saldo e extrato</Name>
       <Active>1</Active>
       <Manual>0</Manual>
       <Type>1</Type>
@@ -2241,8 +2241,8 @@
       <Work>PT44H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-10-31T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2254,7 +2254,7 @@
     <Task>
       <UID>82</UID>
       <ID>82</ID>
-      <Name>App Mobile (Expo) - transferencias Pix</Name>
+      <Name>App Mobile (Android / Java) - transferencias Pix</Name>
       <Active>1</Active>
       <Manual>0</Manual>
       <Type>1</Type>
@@ -2268,8 +2268,8 @@
       <Work>PT36H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-11-09T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2281,7 +2281,7 @@
     <Task>
       <UID>83</UID>
       <ID>83</ID>
-      <Name>App Mobile (Expo) - cartoes e pagamentos</Name>
+      <Name>App Mobile (Android / Java) - cartoes e pagamentos via QR Code</Name>
       <Active>1</Active>
       <Manual>0</Manual>
       <Type>1</Type>
@@ -2295,8 +2295,8 @@
       <Work>PT36H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-11-17T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2322,8 +2322,8 @@
       <Work>PT46H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>90</PercentComplete>
+      <PercentWorkComplete>90</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-11-01T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2349,8 +2349,8 @@
       <Work>PT28H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-11-11T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2376,8 +2376,8 @@
       <Work>PT22H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>90</PercentComplete>
+      <PercentWorkComplete>90</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-11-17T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2403,8 +2403,8 @@
       <Work>PT26H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>60</PercentComplete>
+      <PercentWorkComplete>60</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-11-22T14:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2430,8 +2430,8 @@
       <Work>PT24H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>75</PercentComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-11-26T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2457,8 +2457,8 @@
       <Work>PT36H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>75</PercentComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-11-20T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2484,8 +2484,8 @@
       <Work>PT8H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>50</PercentComplete>
+      <PercentWorkComplete>50</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-11-30T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2511,8 +2511,8 @@
       <Work>PT8H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>75</PercentComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-12-01T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2538,8 +2538,8 @@
       <Work>PT4H0M0S</Work>
       <Milestone>0</Milestone>
       <Summary>0</Summary>
-      <PercentComplete>0</PercentComplete>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentComplete>100</PercentComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <ConstraintType>4</ConstraintType>
       <ConstraintDate>2026-12-01T19:00:00</ConstraintDate>
       <FixedCostAccrual>3</FixedCostAccrual>
@@ -2902,7 +2902,7 @@
       <UID>22</UID>
       <TaskUID>26</TaskUID>
       <ResourceUID>6</ResourceUID>
-      <PercentWorkComplete>60</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT24H0M0S</Work>
       <Start>2026-08-21T19:00:00</Start>
@@ -2912,7 +2912,7 @@
       <UID>23</UID>
       <TaskUID>27</TaskUID>
       <ResourceUID>6</ResourceUID>
-      <PercentWorkComplete>25</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT18H0M0S</Work>
       <Start>2026-08-23T14:00:00</Start>
@@ -2922,7 +2922,7 @@
       <UID>24</UID>
       <TaskUID>28</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT12H0M0S</Work>
       <Start>2026-08-25T19:00:00</Start>
@@ -2932,7 +2932,7 @@
       <UID>25</UID>
       <TaskUID>29</TaskUID>
       <ResourceUID>6</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT8H0M0S</Work>
       <Start>2026-08-26T19:00:00</Start>
@@ -2942,7 +2942,7 @@
       <UID>26</UID>
       <TaskUID>30</TaskUID>
       <ResourceUID>6</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT8H0M0S</Work>
       <Start>2026-08-27T19:00:00</Start>
@@ -2952,7 +2952,7 @@
       <UID>27</UID>
       <TaskUID>31</TaskUID>
       <ResourceUID>6</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT10H0M0S</Work>
       <Start>2026-08-28T19:00:00</Start>
@@ -2962,7 +2962,7 @@
       <UID>28</UID>
       <TaskUID>32</TaskUID>
       <ResourceUID>6</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT12H0M0S</Work>
       <Start>2026-08-29T14:00:00</Start>
@@ -2972,7 +2972,7 @@
       <UID>29</UID>
       <TaskUID>33</TaskUID>
       <ResourceUID>6</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT10H0M0S</Work>
       <Start>2026-08-30T14:00:00</Start>
@@ -2982,7 +2982,7 @@
       <UID>30</UID>
       <TaskUID>34</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT16H0M0S</Work>
       <Start>2026-08-29T14:00:00</Start>
@@ -2992,7 +2992,7 @@
       <UID>31</UID>
       <TaskUID>35</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>50</PercentWorkComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT10H0M0S</Work>
       <Start>2026-08-23T14:00:00</Start>
@@ -3002,7 +3002,7 @@
       <UID>32</UID>
       <TaskUID>36</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>50</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT4H0M0S</Work>
       <Start>2026-08-24T19:00:00</Start>
@@ -3012,7 +3012,7 @@
       <UID>33</UID>
       <TaskUID>37</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT8H0M0S</Work>
       <Start>2026-08-31T19:00:00</Start>
@@ -3022,7 +3022,7 @@
       <UID>34</UID>
       <TaskUID>38</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT8H0M0S</Work>
       <Start>2026-09-01T19:00:00</Start>
@@ -3032,7 +3032,7 @@
       <UID>35</UID>
       <TaskUID>39</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>50</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT4H0M0S</Work>
       <Start>2026-09-02T19:00:00</Start>
@@ -3052,7 +3052,7 @@
       <UID>37</UID>
       <TaskUID>41</TaskUID>
       <ResourceUID>6</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT0H0M0S</Work>
       <Start>2026-09-03T19:00:00</Start>
@@ -3062,7 +3062,7 @@
       <UID>38</UID>
       <TaskUID>43</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT16H0M0S</Work>
       <Start>2026-09-04T19:00:00</Start>
@@ -3072,7 +3072,7 @@
       <UID>39</UID>
       <TaskUID>44</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT10H0M0S</Work>
       <Start>2026-09-04T19:00:00</Start>
@@ -3082,7 +3082,7 @@
       <UID>40</UID>
       <TaskUID>45</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT16H0M0S</Work>
       <Start>2026-09-05T14:00:00</Start>
@@ -3092,7 +3092,7 @@
       <UID>41</UID>
       <TaskUID>46</TaskUID>
       <ResourceUID>6</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT18H0M0S</Work>
       <Start>2026-09-06T14:00:00</Start>
@@ -3102,7 +3102,7 @@
       <UID>42</UID>
       <TaskUID>47</TaskUID>
       <ResourceUID>5</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT26H0M0S</Work>
       <Start>2026-09-07T19:00:00</Start>
@@ -3112,7 +3112,7 @@
       <UID>43</UID>
       <TaskUID>48</TaskUID>
       <ResourceUID>5</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT18H0M0S</Work>
       <Start>2026-09-13T14:00:00</Start>
@@ -3122,7 +3122,7 @@
       <UID>44</UID>
       <TaskUID>49</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT22H0M0S</Work>
       <Start>2026-09-08T19:00:00</Start>
@@ -3132,7 +3132,7 @@
       <UID>45</UID>
       <TaskUID>50</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT18H0M0S</Work>
       <Start>2026-09-09T19:00:00</Start>
@@ -3142,7 +3142,7 @@
       <UID>46</UID>
       <TaskUID>51</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT16H0M0S</Work>
       <Start>2026-09-15T19:00:00</Start>
@@ -3152,7 +3152,7 @@
       <UID>47</UID>
       <TaskUID>52</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT20H0M0S</Work>
       <Start>2026-09-11T19:00:00</Start>
@@ -3162,7 +3162,7 @@
       <UID>48</UID>
       <TaskUID>53</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT18H0M0S</Work>
       <Start>2026-09-13T14:00:00</Start>
@@ -3172,7 +3172,7 @@
       <UID>49</UID>
       <TaskUID>54</TaskUID>
       <ResourceUID>5</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT18H0M0S</Work>
       <Start>2026-09-13T14:00:00</Start>
@@ -3182,7 +3182,7 @@
       <UID>50</UID>
       <TaskUID>55</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT4H0M0S</Work>
       <Start>2026-09-15T19:00:00</Start>
@@ -3192,7 +3192,7 @@
       <UID>51</UID>
       <TaskUID>56</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>50</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT4H0M0S</Work>
       <Start>2026-09-16T19:00:00</Start>
@@ -3212,7 +3212,7 @@
       <UID>53</UID>
       <TaskUID>59</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT16H0M0S</Work>
       <Start>2026-09-18T19:00:00</Start>
@@ -3222,7 +3222,7 @@
       <UID>54</UID>
       <TaskUID>60</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT44H0M0S</Work>
       <Start>2026-09-21T19:00:00</Start>
@@ -3232,7 +3232,7 @@
       <UID>55</UID>
       <TaskUID>61</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT36H0M0S</Work>
       <Start>2026-10-01T19:00:00</Start>
@@ -3242,7 +3242,7 @@
       <UID>56</UID>
       <TaskUID>62</TaskUID>
       <ResourceUID>5</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT36H0M0S</Work>
       <Start>2026-10-09T19:00:00</Start>
@@ -3252,7 +3252,7 @@
       <UID>57</UID>
       <TaskUID>63</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT32H0M0S</Work>
       <Start>2026-10-17T14:00:00</Start>
@@ -3262,7 +3262,7 @@
       <UID>58</UID>
       <TaskUID>64</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT18H0M0S</Work>
       <Start>2026-10-14T19:00:00</Start>
@@ -3272,7 +3272,7 @@
       <UID>59</UID>
       <TaskUID>65</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT14H0M0S</Work>
       <Start>2026-10-15T19:00:00</Start>
@@ -3282,7 +3282,7 @@
       <UID>60</UID>
       <TaskUID>66</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT16H0M0S</Work>
       <Start>2026-10-17T14:00:00</Start>
@@ -3292,7 +3292,7 @@
       <UID>61</UID>
       <TaskUID>67</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT14H0M0S</Work>
       <Start>2026-10-18T14:00:00</Start>
@@ -3302,7 +3302,7 @@
       <UID>62</UID>
       <TaskUID>68</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>90</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT10H0M0S</Work>
       <Start>2026-10-18T14:00:00</Start>
@@ -3312,7 +3312,7 @@
       <UID>63</UID>
       <TaskUID>69</TaskUID>
       <ResourceUID>5</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT20H0M0S</Work>
       <Start>2026-10-17T14:00:00</Start>
@@ -3322,7 +3322,7 @@
       <UID>64</UID>
       <TaskUID>70</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>60</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT8H0M0S</Work>
       <Start>2026-10-20T19:00:00</Start>
@@ -3332,7 +3332,7 @@
       <UID>65</UID>
       <TaskUID>71</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT4H0M0S</Work>
       <Start>2026-10-20T19:00:00</Start>
@@ -3342,7 +3342,7 @@
       <UID>66</UID>
       <TaskUID>72</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>50</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT4H0M0S</Work>
       <Start>2026-10-21T19:00:00</Start>
@@ -3362,7 +3362,7 @@
       <UID>68</UID>
       <TaskUID>75</TaskUID>
       <ResourceUID>5</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT36H0M0S</Work>
       <Start>2026-10-23T19:00:00</Start>
@@ -3372,7 +3372,7 @@
       <UID>69</UID>
       <TaskUID>76</TaskUID>
       <ResourceUID>5</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT38H0M0S</Work>
       <Start>2026-10-31T14:00:00</Start>
@@ -3382,7 +3382,7 @@
       <UID>70</UID>
       <TaskUID>77</TaskUID>
       <ResourceUID>5</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT32H0M0S</Work>
       <Start>2026-11-08T14:00:00</Start>
@@ -3392,7 +3392,7 @@
       <UID>71</UID>
       <TaskUID>78</TaskUID>
       <ResourceUID>5</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT26H0M0S</Work>
       <Start>2026-11-15T14:00:00</Start>
@@ -3402,7 +3402,7 @@
       <UID>72</UID>
       <TaskUID>79</TaskUID>
       <ResourceUID>5</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>90</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT24H0M0S</Work>
       <Start>2026-11-21T14:00:00</Start>
@@ -3412,7 +3412,7 @@
       <UID>73</UID>
       <TaskUID>80</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT36H0M0S</Work>
       <Start>2026-10-23T19:00:00</Start>
@@ -3422,7 +3422,7 @@
       <UID>74</UID>
       <TaskUID>81</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT44H0M0S</Work>
       <Start>2026-10-31T14:00:00</Start>
@@ -3432,7 +3432,7 @@
       <UID>75</UID>
       <TaskUID>82</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT36H0M0S</Work>
       <Start>2026-11-09T19:00:00</Start>
@@ -3442,7 +3442,7 @@
       <UID>76</UID>
       <TaskUID>83</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT36H0M0S</Work>
       <Start>2026-11-17T19:00:00</Start>
@@ -3452,7 +3452,7 @@
       <UID>77</UID>
       <TaskUID>84</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>90</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT46H0M0S</Work>
       <Start>2026-11-01T14:00:00</Start>
@@ -3462,7 +3462,7 @@
       <UID>78</UID>
       <TaskUID>85</TaskUID>
       <ResourceUID>5</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT28H0M0S</Work>
       <Start>2026-11-11T19:00:00</Start>
@@ -3472,7 +3472,7 @@
       <UID>79</UID>
       <TaskUID>86</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>90</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT22H0M0S</Work>
       <Start>2026-11-17T19:00:00</Start>
@@ -3482,7 +3482,7 @@
       <UID>80</UID>
       <TaskUID>87</TaskUID>
       <ResourceUID>3</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>60</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT26H0M0S</Work>
       <Start>2026-11-22T14:00:00</Start>
@@ -3492,7 +3492,7 @@
       <UID>81</UID>
       <TaskUID>88</TaskUID>
       <ResourceUID>6</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT24H0M0S</Work>
       <Start>2026-11-26T19:00:00</Start>
@@ -3502,7 +3502,7 @@
       <UID>82</UID>
       <TaskUID>89</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT36H0M0S</Work>
       <Start>2026-11-20T19:00:00</Start>
@@ -3512,7 +3512,7 @@
       <UID>83</UID>
       <TaskUID>90</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>50</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT8H0M0S</Work>
       <Start>2026-11-30T19:00:00</Start>
@@ -3522,7 +3522,7 @@
       <UID>84</UID>
       <TaskUID>91</TaskUID>
       <ResourceUID>4</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>75</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT8H0M0S</Work>
       <Start>2026-12-01T19:00:00</Start>
@@ -3532,7 +3532,7 @@
       <UID>85</UID>
       <TaskUID>92</TaskUID>
       <ResourceUID>1</ResourceUID>
-      <PercentWorkComplete>0</PercentWorkComplete>
+      <PercentWorkComplete>100</PercentWorkComplete>
       <Units>1</Units>
       <Work>PT4H0M0S</Work>
       <Start>2026-12-01T19:00:00</Start>

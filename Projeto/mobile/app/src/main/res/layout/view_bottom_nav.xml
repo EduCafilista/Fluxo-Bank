@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView
+ xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"    style="@style/Fluxo.Card"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginStart="16dp" android:layout_marginEnd="16dp" android:layout_marginBottom="12dp" android:layout_marginTop="4dp"
+    app:cardCornerRadius="22dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:paddingStart="6dp" android:paddingEnd="6dp">
+        <LinearLayout android:id="@+id/navInicio" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+            android:paddingTop="10dp" android:paddingBottom="10dp" android:clickable="true" android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless">
+            <ImageView android:id="@+id/navInicioIcone" android:layout_width="22dp" android:layout_height="22dp"
+                android:src="@drawable/ic_home" app:tint="@color/nav_tint" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/navInicioTexto" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="Início" android:textSize="11sp"
+                android:textColor="@color/nav_tint" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/navExtrato" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+            android:paddingTop="10dp" android:paddingBottom="10dp" android:clickable="true" android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless">
+            <ImageView android:id="@+id/navExtratoIcone" android:layout_width="22dp" android:layout_height="22dp"
+                android:src="@drawable/ic_list" app:tint="@color/nav_tint" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/navExtratoTexto" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="Extrato" android:textSize="11sp"
+                android:textColor="@color/nav_tint" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/navPix" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+            android:paddingTop="10dp" android:paddingBottom="10dp" android:clickable="true" android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless">
+            <ImageView android:id="@+id/navPixIcone" android:layout_width="22dp" android:layout_height="22dp"
+                android:src="@drawable/ic_pix" app:tint="@color/nav_tint" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/navPixTexto" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="Pix" android:textSize="11sp"
+                android:textColor="@color/nav_tint" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/navCartoes" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+            android:paddingTop="10dp" android:paddingBottom="10dp" android:clickable="true" android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless">
+            <ImageView android:id="@+id/navCartoesIcone" android:layout_width="22dp" android:layout_height="22dp"
+                android:src="@drawable/ic_card" app:tint="@color/nav_tint" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/navCartoesTexto" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="Cartões" android:textSize="11sp"
+                android:textColor="@color/nav_tint" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/navPerfil" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+            android:paddingTop="10dp" android:paddingBottom="10dp" android:clickable="true" android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless">
+            <ImageView android:id="@+id/navPerfilIcone" android:layout_width="22dp" android:layout_height="22dp"
+                android:src="@drawable/ic_person" app:tint="@color/nav_tint" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/navPerfilTexto" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:text="Perfil" android:textSize="11sp"
+                android:textColor="@color/nav_tint" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

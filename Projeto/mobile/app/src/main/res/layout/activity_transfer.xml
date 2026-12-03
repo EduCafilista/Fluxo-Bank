@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView
+ xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="@color/fluxo_bg">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="24dp">
+
+
+        <TextView android:id="@+id/tvTitulo" style="@style/Fluxo.Title"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="Transferência Pix" />
+        <TextView android:id="@+id/tvSubtitulo" style="@style/Fluxo.Subtitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="Informe os dados para continuar" />
+
+        <TextView android:id="@+id/tvLabelChave" style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Chave Pix" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilChave" style="@style/Fluxo.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etChave" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:hint="CPF, e-mail, celular ou aleatória" android:textColorHint="#94A3B8"
+                android:inputType="text" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView android:id="@+id/tvLabelTipo" style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tipo de chave" />
+        <com.google.android.material.chip.ChipGroup android:id="@+id/chipsTipo"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            app:singleSelection="true" app:selectionRequired="true" app:chipSpacingHorizontal="8dp">
+            <com.google.android.material.chip.Chip android:id="@+id/chipCpf" style="@style/Fluxo.Chip"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="CPF/CNPJ" android:checked="true" />
+            <com.google.android.material.chip.Chip android:id="@+id/chipEmail" style="@style/Fluxo.Chip"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="E-mail" />
+            <com.google.android.material.chip.Chip android:id="@+id/chipCelular" style="@style/Fluxo.Chip"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Celular" />
+            <com.google.android.material.chip.Chip android:id="@+id/chipAleatoria" style="@style/Fluxo.Chip"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Aleatória" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <TextView android:id="@+id/tvLabelConta" android:visibility="gone" style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ID da conta de destino" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilContaId" style="@style/Fluxo.Input" android:visibility="gone"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etContaId" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:hint="Ex.: 42" android:textColorHint="#94A3B8"
+                android:inputType="number" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Valor" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilValor" style="@style/Fluxo.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etValor" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:hint="R$ 0,00" android:textColorHint="#94A3B8"
+                android:inputType="numberDecimal" android:digits="0123456789.," />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Descrição opcional" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilDescricao" style="@style/Fluxo.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etDescricao" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:hint="Ex.: almoço" android:textColorHint="#94A3B8"
+                android:inputType="textCapSentences" android:maxLength="140" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView android:id="@+id/tvInfo" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:background="@drawable/bg_info" android:padding="18dp"
+            android:minHeight="64dp" android:textColor="@color/fluxo_primary" android:textSize="14sp"
+            android:lineSpacingExtra="2dp" android:text="Transferências Pix são processadas imediatamente." />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:indeterminate="true" android:visibility="gone"
+            app:trackCornerRadius="4dp" app:indicatorColor="@color/fluxo_primary" app:trackColor="@color/fluxo_primary_soft" />
+        <TextView android:id="@+id/tvErro" style="@style/Fluxo.Error"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnContinuar" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="28dp" android:text="Continuar" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

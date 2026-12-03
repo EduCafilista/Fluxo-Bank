@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView
+ xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="@color/fluxo_bg">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="24dp">
+
+
+        <TextView android:id="@+id/tvTitulo" style="@style/Fluxo.Title"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="Receber Pix" />
+        <TextView android:id="@+id/tvSubtitulo" style="@style/Fluxo.Subtitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="Gere um QR Code para receber" />
+
+        <TextView style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Valor" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilValor" style="@style/Fluxo.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etValor" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:hint="R$ 0,00" android:textColorHint="#94A3B8"
+                android:inputType="numberDecimal" android:digits="0123456789.," />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Descrição opcional" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilDescricao" style="@style/Fluxo.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etDescricao" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:hint="Pagamento" android:textColorHint="#94A3B8"
+                android:inputType="textCapSentences" android:maxLength="40" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnGerar" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:text="Gerar QR Code" />
+        <FrameLayout android:layout_width="220dp" android:layout_height="220dp" android:layout_gravity="center_horizontal"
+            android:layout_marginTop="24dp" android:background="@drawable/bg_qr_box" android:padding="14dp">
+            <ImageView android:id="@+id/ivQr" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:contentDescription="QR Code Pix" android:scaleType="fitCenter" />
+            <TextView android:id="@+id/tvQrVazio" style="@style/Fluxo.Caption" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center"
+                android:text="Informe o valor e toque em Gerar QR Code." />
+        </FrameLayout>
+        <TextView android:id="@+id/tvChave" style="@style/Fluxo.Caption" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" />
+        <TextView android:id="@+id/tvCodigo" style="@style/Fluxo.Caption" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center"
+            android:singleLine="true" android:ellipsize="middle" android:paddingStart="24dp" android:paddingEnd="24dp" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:indeterminate="true" android:visibility="gone"
+            app:trackCornerRadius="4dp" app:indicatorColor="@color/fluxo_primary" app:trackColor="@color/fluxo_primary_soft" />
+        <TextView android:id="@+id/tvErro" style="@style/Fluxo.Error"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCompartilhar" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:text="Compartilhar QR Code" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCopiar" style="@style/Fluxo.Button.Outline" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Copiar código Pix" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCadastrarChave" style="@style/Fluxo.Button.Outline" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Cadastrar uma chave Pix" android:visibility="gone" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

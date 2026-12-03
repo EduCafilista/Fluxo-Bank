@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+ xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/fluxo_bg">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:fillViewport="true">
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp"
+            android:paddingTop="20dp" android:paddingBottom="12dp">
+
+        <TextView android:id="@+id/tvOla" style="@style/Fluxo.Title" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="Olá 👋" />
+        <TextView android:id="@+id/tvConta" style="@style/Fluxo.Caption" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text=" " />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:indeterminate="true" android:visibility="gone"
+            app:trackCornerRadius="4dp" app:indicatorColor="@color/fluxo_primary" app:trackColor="@color/fluxo_primary_soft" />
+        <TextView android:id="@+id/tvErro" style="@style/Fluxo.Error"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:background="@drawable/bg_saldo"
+            android:orientation="vertical" android:padding="20dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:text="Saldo disponível" android:textColor="@color/fluxo_on_header_muted" android:textSize="13sp" />
+                <ImageView android:id="@+id/btnOlho" android:layout_width="26dp" android:layout_height="26dp"
+                    android:padding="2dp" android:src="@drawable/ic_eye" app:tint="#FFFFFF"
+                    android:contentDescription="Mostrar ou ocultar saldo"
+                    android:background="?attr/selectableItemBackgroundBorderless" />
+            </LinearLayout>
+            <TextView android:id="@+id/tvSaldo" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:text="R$ —" android:textColor="#FFFFFF"
+                android:textSize="30sp" android:textStyle="bold" />
+            <TextView android:id="@+id/tvAtualizado" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="14dp" android:text="Atualizando…" android:textColor="@color/fluxo_on_header_muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:layout_marginStart="-5dp" android:layout_marginEnd="-5dp" android:layout_marginTop="16dp">
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/tilePix" style="@style/Fluxo.ActionCard"
+                android:layout_width="0dp" android:layout_height="92dp" android:layout_weight="1"
+                android:layout_margin="5dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:orientation="vertical" android:gravity="center" android:padding="14dp">
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                        android:src="@drawable/ic_pix" app:tint="@color/fluxo_primary"
+                        android:importantForAccessibility="no" />
+                    <TextView style="@style/Fluxo.ActionLabel"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" android:text="Pix" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/tileTransferir" style="@style/Fluxo.ActionCard"
+                android:layout_width="0dp" android:layout_height="92dp" android:layout_weight="1"
+                android:layout_margin="5dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:orientation="vertical" android:gravity="center" android:padding="14dp">
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                        android:src="@drawable/ic_arrow_out" app:tint="@color/fluxo_primary"
+                        android:importantForAccessibility="no" />
+                    <TextView style="@style/Fluxo.ActionLabel"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" android:text="Transferir" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/tileReceber" style="@style/Fluxo.ActionCard"
+                android:layout_width="0dp" android:layout_height="92dp" android:layout_weight="1"
+                android:layout_margin="5dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:orientation="vertical" android:gravity="center" android:padding="14dp">
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                        android:src="@drawable/ic_arrow_in" app:tint="@color/fluxo_primary"
+                        android:importantForAccessibility="no" />
+                    <TextView style="@style/Fluxo.ActionLabel"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" android:text="Receber" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:layout_marginStart="-5dp" android:layout_marginEnd="-5dp" android:layout_marginTop="0dp">
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/tileExtrato" style="@style/Fluxo.ActionCard"
+                android:layout_width="0dp" android:layout_height="92dp" android:layout_weight="1"
+                android:layout_margin="5dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:orientation="vertical" android:gravity="center" android:padding="14dp">
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                        android:src="@drawable/ic_list" app:tint="@color/fluxo_primary"
+                        android:importantForAccessibility="no" />
+                    <TextView style="@style/Fluxo.ActionLabel"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" android:text="Extrato" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/tileCartoes" style="@style/Fluxo.ActionCard"
+                android:layout_width="0dp" android:layout_height="92dp" android:layout_weight="1"
+                android:layout_margin="5dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:orientation="vertical" android:gravity="center" android:padding="14dp">
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                        android:src="@drawable/ic_card" app:tint="@color/fluxo_primary"
+                        android:importantForAccessibility="no" />
+                    <TextView style="@style/Fluxo.ActionLabel"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" android:text="Cartões" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/tileLimites" style="@style/Fluxo.ActionCard"
+                android:layout_width="0dp" android:layout_height="92dp" android:layout_weight="1"
+                android:layout_margin="5dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:orientation="vertical" android:gravity="center" android:padding="14dp">
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                        android:src="@drawable/ic_limits" app:tint="@color/fluxo_primary"
+                        android:importantForAccessibility="no" />
+                    <TextView style="@style/Fluxo.ActionLabel"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" android:text="Limites" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:orientation="horizontal" android:gravity="center_vertical">
+            <TextView style="@style/Fluxo.Section" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="Últimas movimentações" />
+            <TextView android:id="@+id/tvVerTudo" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:padding="4dp" android:text="Ver tudo" android:textColor="@color/fluxo_primary"
+                android:textSize="13sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout android:id="@+id/containerMov" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="12dp" />
+
+        <TextView android:id="@+id/tvMovVazio" style="@style/Fluxo.Subtitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Nenhuma movimentação ainda." android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAssinaturas" style="@style/Fluxo.Button.Pill"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="end" android:layout_marginTop="4dp" android:text="Assinaturas" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <include android:id="@+id/bottomNav" layout="@layout/view_bottom_nav" />
+</LinearLayout>

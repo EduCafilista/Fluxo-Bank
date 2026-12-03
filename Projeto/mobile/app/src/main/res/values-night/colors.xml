@@ -1,0 +1,25 @@
+<resources>
+    <!--
+        Tema escuro no estilo do dark mode do Tailwind (paleta slate/blue):
+        fundo slate-900, cartões slate-800, bordas slate-700,
+        texto white / slate-400, destaque blue-500.
+    -->
+    <color name="fluxo_primary">#3B82F6</color>        <!-- blue-500 -->
+    <color name="fluxo_primary_dark">#60A5FA</color>   <!-- blue-400 -->
+    <color name="fluxo_primary_soft">#172554</color>   <!-- blue-950 -->
+    <color name="fluxo_dark">#020617</color>           <!-- slate-950 -->
+    <color name="fluxo_navy">#172554</color>           <!-- blue-950: cartão de saldo / débito -->
+    <color name="fluxo_accent">#1E3A8A</color>         <!-- blue-900 -->
+    <color name="fluxo_bg">#0F172A</color>             <!-- slate-900 -->
+    <color name="fluxo_surface">#1E293B</color>        <!-- slate-800 -->
+    <color name="fluxo_border">#334155</color>         <!-- slate-700 -->
+    <color name="fluxo_track">#334155</color>          <!-- slate-700 -->
+    <color name="fluxo_text">#F8FAFC</color>           <!-- slate-50 -->
+    <color name="fluxo_muted">#94A3B8</color>          <!-- slate-400 -->
+    <color name="fluxo_credit">#4ADE80</color>         <!-- green-400 -->
+    <color name="fluxo_credit_soft">#14532D</color>    <!-- green-900 -->
+    <color name="fluxo_debit">#F87171</color>          <!-- red-400 -->
+    <color name="fluxo_danger_soft">#450A0A</color>    <!-- red-950 -->
+    <color name="fluxo_on_header">#FFFFFF</color>
+    <color name="fluxo_on_header_muted">#94A3B8</color>
+</resources>
