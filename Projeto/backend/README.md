@@ -19,9 +19,28 @@ Abra [http://localhost:8000](http://localhost:8000). O Compose instala as depend
 | Cliente | `ana@fluxo.test` | `senha123` |
 | Cliente | `bruno@fluxo.test` | `senha123` |
 
-O administrador encontra **Solicitações**, **Usuários** e **Contas e KYC** no menu. O cadastro público em `/acesso/cadastro` cria o cliente e a conta na mesma transação, com abertura `EM_ANALISE` e situação operacional `PENDENTE`. Novos cadastros sempre aguardam uma decisão, mesmo se uma instalação antiga mantiver `FLUXO_KYC_AUTOMATICO=true`.
+O administrador encontra **Solicitações e chamados**, **Usuários** e **Contas e KYC** no menu. O cadastro público em `/acesso/cadastro` cria o cliente e a conta na mesma transação, com abertura `EM_ANALISE` e situação operacional `PENDENTE`. Novos cadastros sempre aguardam uma decisão, mesmo se uma instalação antiga mantiver `FLUXO_KYC_AUTOMATICO=true`.
 
-Em **Solicitações**, as abas **Pendentes**, **Aprovadas** e **Recusadas** mostram a fila e seu histórico. ADMIN e ATENDENTE podem analisar o cadastro e registrar uma decisão. A aprovação libera a conta, preservando um eventual bloqueio por fraude; a recusa exige motivo, mantém as operações bloqueadas e exibe esse motivo ao titular. As duas decisões registram data e responsável, retiram o pedido da fila pendente e tentam enviar a notificação por e-mail após confirmar a transação. Repetir a mesma decisão não duplica a notificação; uma decisão conflitante é rejeitada. O cliente pode entrar e consultar o resultado mesmo quando a abertura é recusada.
+Em **Solicitações e chamados**, o filtro **Abertura de conta** reúne os novos cadastros e seu histórico. ADMIN e ATENDENTE podem analisar o cadastro e registrar uma decisão. A aprovação libera a conta, preservando um eventual bloqueio por fraude; a recusa exige motivo, mantém as operações bloqueadas e exibe esse motivo ao titular. As duas decisões registram data e responsável, retiram o pedido da fila pendente e tentam enviar a notificação por e-mail após confirmar a transação. Repetir a mesma decisão não duplica a notificação; uma decisão conflitante é rejeitada. O cliente pode entrar e consultar o resultado mesmo quando a abertura é recusada.
+
+## Central de solicitações e chamados
+
+A rota administrativa `/administracao/solicitacoes` reúne aberturas de conta, suporte e alterações solicitadas pelos titulares, com filtros por tipo e situação. O endereço antigo `/administracao/chamados` redireciona para essa central. As aberturas antigas continuam vinculadas a `contas`; não são duplicadas em chamados.
+
+O cliente encontra seus protocolos, os valores enviados, as respostas e o resultado em **Solicitações e suporte** (`/suporte`). O perfil e as telas de limites encaminham as mudanças que dependem de aprovação para a mesma fila.
+
+| Operação do titular | Tratamento |
+| --- | --- |
+| Nome e e-mail de pessoa física; razão social, representante legal e e-mail de pessoa jurídica | Solicitação de alteração cadastral. Exige a senha atual no envio; aplica apenas os campos permitidos após aprovação ADMIN. |
+| Aumento de qualquer limite Pix ou do cartão | Solicitação com os valores atuais e propostos. Se o formulário mistura aumentos e reduções, o conjunto aguarda decisão. Os tetos da instituição continuam obrigatórios. |
+| Redução de limites Pix ou do cartão | Aplicação imediata para proteção do titular. Uma mudança posterior nos mesmos valores impede a aprovação de um pedido antigo incompatível. |
+| Desbloqueio ou encerramento de conta | Solicitação para ADMIN. A aprovação revalida as condições da conta; o encerramento exige saldo zero e ausência de agendamentos pendentes. |
+| Suporte | ADMIN ou ATENDENTE responde e conclui o chamado. Uma resposta de suporte não substitui a aprovação ou recusa de uma alteração. |
+| Bloqueio preventivo, senha e 2FA | Mantêm seus próprios controles de segurança e não aguardam a fila administrativa. |
+
+Os pedidos registram protocolo, valores no envio, valores solicitados, responsável, data e histórico. A recusa exige um motivo e preserva os dados vigentes. Cada titular pode ter uma pendência por tipo e cartão: reenviar os mesmos dados retorna o mesmo protocolo; uma solicitação diferente deve aguardar a decisão anterior. A aprovação usa transação e locks, confere se os dados relevantes ainda correspondem ao envio e aplica a alteração junto da decisão. Pedidos concluídos não podem receber uma decisão oposta. A mudança de e-mail revoga os acessos anteriores do titular, que entra novamente com o e-mail aprovado.
+
+Os dados estruturados e o histórico dos pedidos ficam cifrados no banco. A auditoria por tabela e a trilha central continuam registrando as operações com proteção dos dados pessoais. Os endpoints de cliente da API seguem o mesmo fluxo da Web e retornam HTTP 202 quando uma operação cria uma solicitação pendente.
 
 O botão **Modo escuro** fica no topo das telas de acesso, do cliente e da administração. Na primeira visita, segue a preferência do sistema. A escolha manual fica salva no navegador e acompanha a navegação; comprovantes impressos e PDFs mantêm a apresentação clara.
 
@@ -44,11 +63,11 @@ Execute `php artisan schedule:work` em outro terminal para processar os agendame
 
 Para atualizar uma instalação existente, preserve o banco e o `.env`. Execute `php artisan migrate` e `npm run build`. A migration do catálogo preenche os planos e itens padrão que estiverem ausentes. O painel de compras simuladas aparece quando `FLUXO_SIMULACOES_FINANCEIRAS=true`, já habilitado no Docker Compose local.
 
-A atualização de solicitações inclui uma migration que adiciona o motivo da recusa e o responsável pela decisão em `contas`; decisões antigas são preservadas e podem não ter esses campos. O Dockerfile do Render executa as migrations no início da aplicação. Instalações sem esse startup devem executar `php artisan migrate --force` antes de atender requisições da nova versão e atualizar os caches de configuração e views. Publicar a branch no GitHub, por si só, não comprova que o serviço hospedado já está usando a versão.
+A migration `2026_12_02_000001_registrar_decisao_abertura.php` adiciona motivo e responsável às decisões de abertura. A migration `2026_12_03_000001_unificar_solicitacoes_e_chamados.php` amplia `chamados_suporte` com tipo, dados cifrados, histórico e decisão, preserva chamados existentes como suporte e atualiza a proteção da auditoria. Preserve a `APP_KEY` para continuar lendo os dados cifrados. Decisões antigas de abertura são preservadas e podem não ter responsável ou motivo registrados. O Dockerfile do Render executa as migrations no início da aplicação. Instalações sem esse startup devem executar `php artisan migrate --force` antes de atender requisições da nova versão e atualizar os caches de configuração e views. Publicar a branch no GitHub, por si só, não comprova que o serviço hospedado já está usando a versão.
 
 ## Administração e API
 
-- **ADMIN** cria, edita, remove e altera perfis. ADMIN também pode desbloquear contas, ajustar limites Pix e encerrar contas com saldo zero e sem agendamentos pendentes. Um administrador pode editar seus dados, com o próprio perfil protegido.
+- **ADMIN** aprova ou recusa solicitações de alteração de conta, cria, edita, remove e altera perfis. ADMIN também pode desbloquear contas, ajustar limites Pix e encerrar contas com saldo zero e sem agendamentos pendentes. Um administrador pode editar seus dados, com o próprio perfil protegido.
 - **ATENDENTE** acompanha contas, decide o KYC, registra bloqueios por fraude, responde chamados e consulta a auditoria.
 - **CLIENTE** controla a própria conta. Em Pagamentos pode ler uma imagem com QR Pix ou colar o código de uma cobrança Fluxo, revisar o favorecido e autorizar o pagamento.
 - A exclusão do usuário revoga o acesso, anonimiza o cadastro, descarta as chaves Pix do titular e preserva o histórico contábil. O encerramento de uma conta bancária preserva o cadastro de acesso.

@@ -4,10 +4,13 @@
 <script src="{{ asset('assets/fluxo-theme.js') }}"></script>
 <link rel="stylesheet" href="{{ asset('assets/fluxo.css') }}"><link rel="stylesheet" href="{{ asset('assets/fluxo-theme.css') }}"><script defer src="{{ asset('assets/fluxo.js') }}"></script>
 </head><body class="guest-body">
+@php($telaLogin = request()->routeIs('web.login'))
 <div class="guest-layout">
  <section class="guest-feature"><a class="brand brand-light" href="{{ route('web.login') }}"><img src="{{ asset('assets/fluxo-mark.svg') }}" alt=""><span>fluxo<span class="brand-period">.</span></span></a>
-   <div class="guest-feature-content"><span class="pill-light">BANCO DIGITAL, DO SEU JEITO</span><h1>Seu dinheiro,<br><em>no seu ritmo.</em></h1><p>Mais controle para realizar o que importa. Simples, seguro e sempre ao seu lado.</p><div class="guest-feature-card"><span>✦</span><div><strong>Uma experiência mais fluida.</strong><small>Contas, Pix e cartões em um só lugar.</small></div></div></div>
-   <p class="guest-disclaimer">Protótipo acadêmico • Operações simuladas</p>
+   <div class="guest-feature-content"><span class="pill-light">BANCO DIGITAL, DO SEU JEITO</span><h1>Seu dinheiro,<br><em>no seu ritmo.</em></h1><p>Mais controle para realizar o que importa. Simples, seguro e sempre ao seu lado.</p>
+     @unless($telaLogin)<div class="guest-feature-card"><span>✦</span><div><strong>Uma experiência mais fluida.</strong><small>Contas, Pix e cartões em um só lugar.</small></div></div>@endunless
+   </div>
+   @unless($telaLogin)<p class="guest-disclaimer">Protótipo acadêmico • Operações simuladas</p>@endunless
  </section>
  <main class="guest-main"><div class="guest-theme-tools">@include('web.components.theme-toggle')</div><div class="guest-card">
     <div class="guest-mobile-brand brand"><img src="{{ asset('assets/fluxo-mark.svg') }}" alt=""><span>fluxo<span class="brand-period">.</span></span></div>
@@ -15,6 +18,6 @@
     @if(session('erro'))<div class="alert alert-error" role="alert">{{ session('erro') }}</div>@endif
     @if($errors->any())<div class="alert alert-error" role="alert"><ul>@foreach($errors->all() as $erro)<li>{{ $erro }}</li>@endforeach</ul></div>@endif
     @yield('content')
- </div><p class="guest-bottom">© {{ now()->year }} Fluxo Bank. Ambiente de demonstração.</p></main>
+ </div><p class="guest-bottom">© {{ now()->year }} Fluxo Bank.@unless($telaLogin) Ambiente de demonstração.@endunless</p></main>
 </div>
 </body></html>

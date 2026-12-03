@@ -3,7 +3,7 @@
 <div class="page-heading management-heading">
     <div><h1>Painel administrativo</h1><p class="page-subtitle">Acompanhe novos cadastros e as operações do Fluxo Bank.</p></div>
     <div class="compact-actions">
-        <a class="btn btn-primary" href="{{ route('web.admin.requests') }}">@include('web.components.icon', ['name' => 'clock']) Solicitações ({{ $pendentes }})</a>
+        <a class="btn btn-primary" href="{{ route('web.admin.requests') }}">@include('web.components.icon', ['name' => 'clock']) Abrir central ({{ $pendentes }})</a>
         @if(auth('web')->user()->perfil === 'ADMIN')
             <a class="btn btn-outline" href="{{ route('web.admin.users.create') }}">@include('web.components.icon', ['name' => 'users']) Novo usuário</a>
         @endif
@@ -13,8 +13,8 @@
 <div class="grid grid-3 admin-stats">
     @foreach([
         ['Contas cadastradas', $contas, 'wallet', '', route('web.admin.accounts')],
-        ['Solicitações pendentes', $pendentes, 'clock', 'orange', route('web.admin.requests')],
-        ['Chamados abertos', $chamadosAbertos, 'headphones', 'orange', route('web.admin.tickets', ['status' => 'ABERTO'])],
+        ['Pendências da central', $pendentes, 'clock', 'orange', route('web.admin.requests')],
+        ['Chamados abertos', $chamadosAbertos, 'headphones', 'orange', route('web.admin.requests', ['tipo' => 'SUPORTE', 'status' => 'pendentes'])],
         ['Clientes cadastrados', $clientes, 'users', '', auth('web')->user()->perfil === 'ADMIN' ? route('web.admin.users.index', ['perfil' => 'CLIENTE']) : route('web.admin.accounts')],
         ['Transações hoje', $transacoesHoje, 'arrow-up-right', 'green', null],
         ['Eventos de auditoria', $registrosAuditoria, 'shield', '', route('web.admin.audit')],

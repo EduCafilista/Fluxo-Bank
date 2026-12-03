@@ -22,7 +22,7 @@ class InterfaceClienteTest extends TestCase
             'cards' => 'Você ainda não tem cartões',
             'subscriptions' => 'Sem planos contratados',
             'travel' => 'Nenhuma viagem informada',
-            'support' => 'Nenhum chamado registrado',
+            'support' => 'Você ainda não tem atendimentos',
             'pix' => 'Nenhum Pix recente',
         ] as $pagina => $texto) {
             $this->get(route('web.'.$pagina))->assertOk()->assertSee($texto)->assertDontSee('@include(', false);

@@ -40,7 +40,7 @@ class SolicitacaoAberturaWebTest extends TestCase
         $this->sessaoWeb(User::factory()->create(['perfil' => User::PERFIL_ADMIN]));
         $this->get(route('web.admin.requests'))->assertOk()
             ->assertViewHas('status', 'pendentes')
-            ->assertViewHas('totais', ['pendentes' => 2, 'aprovadas' => 0, 'recusadas' => 0, 'todas' => 2])
+            ->assertViewHas('totais', ['pendentes' => 2, 'em_atendimento' => 0, 'aprovadas' => 0, 'recusadas' => 0, 'resolvidas' => 0, 'todas' => 2])
             ->assertSee($pf->email)->assertSee($pj->email);
         $this->get(route('web.admin.dashboard'))->assertOk()->assertViewHas('pendentes', 2);
     }
@@ -70,8 +70,8 @@ class SolicitacaoAberturaWebTest extends TestCase
         $this->assertSame(1, LogAuditoria::where('operacao', 'KYC_APROVADO')->where('registro_id', $conta->id)->count());
 
         $this->get(route('web.admin.requests'))->assertOk()
-            ->assertViewHas('solicitacoes', fn ($lista) => $lista->total() === 0)
-            ->assertViewHas('totais', ['pendentes' => 0, 'aprovadas' => 1, 'recusadas' => 0, 'todas' => 1]);
+            ->assertViewHas('atendimentos', fn ($lista) => $lista->total() === 0)
+            ->assertViewHas('totais', ['pendentes' => 0, 'em_atendimento' => 0, 'aprovadas' => 1, 'recusadas' => 0, 'resolvidas' => 0, 'todas' => 1]);
         $this->get(route('web.admin.requests', ['status' => 'aprovadas']))->assertOk()->assertSee($cliente->email);
         $this->from(route('web.admin.accounts.show', $conta))
             ->post(route('web.admin.accounts.reject', $conta), ['motivo' => 'Decisão concorrente'])
@@ -105,8 +105,8 @@ class SolicitacaoAberturaWebTest extends TestCase
         $this->post(route('web.admin.accounts.approve', $conta))->assertSessionHas('erro');
         $this->assertSame(Conta::ABERTURA_RECUSADA, $conta->refresh()->status_abertura);
         $this->get(route('web.admin.requests'))->assertOk()
-            ->assertViewHas('solicitacoes', fn ($lista) => $lista->total() === 0)
-            ->assertViewHas('totais', ['pendentes' => 0, 'aprovadas' => 0, 'recusadas' => 1, 'todas' => 1]);
+            ->assertViewHas('atendimentos', fn ($lista) => $lista->total() === 0)
+            ->assertViewHas('totais', ['pendentes' => 0, 'em_atendimento' => 0, 'aprovadas' => 0, 'recusadas' => 1, 'resolvidas' => 0, 'todas' => 1]);
         $this->get(route('web.admin.requests', ['status' => 'recusadas']))->assertOk()->assertSee($cliente->email);
 
         // A recusa bloqueia movimentações, mas permite ao titular ler o resultado.

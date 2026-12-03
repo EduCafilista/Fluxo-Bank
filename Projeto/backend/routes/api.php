@@ -18,6 +18,7 @@ use App\Http\Controllers\DepositoSimuladoController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\PixController;
 use App\Http\Controllers\RecuperacaoSenhaController;
+use App\Http\Controllers\SolicitacaoContaController;
 use App\Http\Controllers\TransacaoController;
 use App\Http\Middleware\ContextoAuditoria;
 use Illuminate\Support\Facades\Route;
@@ -122,6 +123,10 @@ Route::middleware(['auth:sanctum', '2fa.concluido', ContextoAuditoria::class, 'i
     Route::post('/chamados', [ChamadoSuporteController::class, 'store'])->name('chamados.store');
     Route::get('/chamados/{chamado}', [ChamadoSuporteController::class, 'show'])->name('chamados.show');
 
+    Route::get('/solicitacoes', [SolicitacaoContaController::class, 'index'])->name('solicitacoes.index');
+    Route::post('/solicitacoes', [SolicitacaoContaController::class, 'store'])->name('solicitacoes.store');
+    Route::get('/solicitacoes/{chamado}', [SolicitacaoContaController::class, 'show'])->name('solicitacoes.show');
+
     Route::prefix('backoffice')->middleware('backoffice')->group(function () {
         Route::get('/resumo', [BackofficeController::class, 'resumo'])->name('backoffice.resumo');
         Route::get('/contas', [BackofficeController::class, 'contas'])->name('backoffice.contas');
@@ -139,6 +144,10 @@ Route::middleware(['auth:sanctum', '2fa.concluido', ContextoAuditoria::class, 'i
             ->name('backoffice.recuperacao-senha.emitir');
         Route::get('/chamados', [BackofficeController::class, 'chamados'])->name('backoffice.chamados');
         Route::patch('/chamados/{chamado}', [BackofficeController::class, 'responderChamado'])->name('backoffice.chamados.responder');
+        Route::post('/solicitacoes/{chamado}/aprovar', [SolicitacaoContaController::class, 'aprovar'])
+            ->middleware('backoffice:ADMIN')->name('backoffice.solicitacoes.aprovar');
+        Route::post('/solicitacoes/{chamado}/recusar', [SolicitacaoContaController::class, 'recusar'])
+            ->middleware('backoffice:ADMIN')->name('backoffice.solicitacoes.recusar');
         Route::get('/auditoria', [AuditoriaController::class, 'index'])->name('backoffice.auditoria');
         Route::get('/auditoria/{log}', [AuditoriaController::class, 'show'])->name('backoffice.auditoria.show');
     });

@@ -87,7 +87,10 @@ class GestaoWebTest extends TestCase
 
         $this->sessaoWeb($cliente);
         $this->get(route('web.admin.users.index'))->assertForbidden();
-        $this->delete(route('web.profile.unblock'))->assertSessionHas('erro');
+        $this->delete(route('web.profile.unblock'))->assertRedirect(route('web.support'));
+        $this->assertDatabaseHas('chamados_suporte', [
+            'user_id' => $cliente->id, 'tipo' => 'DESBLOQUEIO_CONTA', 'decisao' => null,
+        ]);
         $this->assertTrue($cliente->conta->refresh()->bloqueio_backoffice);
 
         $this->sessaoWeb($admin);

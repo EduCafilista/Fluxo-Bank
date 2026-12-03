@@ -92,6 +92,7 @@ class BankWebController extends Controller
         } else {
             $ultima = null;
         }
+
         return view('web.customer.receive', [
             'conta' => $conta, 'cobranca' => $ultima,
             'historico' => CobrancaPix::where('conta_id', $conta->id)->latest('id')->paginate(12),
@@ -201,12 +202,19 @@ class BankWebController extends Controller
     public function suporte(Request $request)
     {
         return view('web.customer.support', [
-            'chamados' => $request->user('web')->chamados()->latest('id')->get(),
+            'conta' => $this->conta($request),
+            'chamados' => $request->user('web')->chamados()->with(['decisor', 'atendente', 'cartao'])
+                ->latest('id')->paginate(10)->withQueryString(),
         ]);
     }
 
     public function perfil(Request $request)
     {
-        return view('web.customer.profile', ['conta' => $this->conta($request)]);
+        return view('web.customer.profile', [
+            'conta' => $this->conta($request),
+            'solicitacoesPendentes' => $request->user('web')->chamados()
+                ->where('tipo', '!=', 'SUPORTE')->whereNull('decisao')
+                ->whereIn('status', ['ABERTO', 'EM_ATENDIMENTO'])->get(),
+        ]);
     }
 }
