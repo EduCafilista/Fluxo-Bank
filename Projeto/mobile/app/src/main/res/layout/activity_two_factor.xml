@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="24dp" android:gravity="center_vertical">
+
+    <TextView android:id="@+id/tvInfo" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="16sp" android:layout_marginBottom="16dp" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etCodigo" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="@string/codigo" android:inputType="number" android:maxLength="6" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView android:id="@+id/tvErro" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:textColor="#B3261E" android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnValidar" android:layout_width="match_parent" android:layout_height="56dp"
+        android:layout_marginTop="20dp" android:text="@string/validar" />
+
+    <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal" android:layout_marginTop="16dp" android:visibility="gone" />
+</LinearLayout>

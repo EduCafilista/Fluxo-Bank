@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView
+ xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"    style="@style/Fluxo.Card"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+        <FrameLayout android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/bg_icon_soft">
+            <ImageView android:id="@+id/ivIcone" android:layout_width="22dp" android:layout_height="22dp"
+                android:layout_gravity="center" android:src="@drawable/ic_arrow_out"
+                app:tint="@color/fluxo_primary" android:importantForAccessibility="no" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginStart="14dp" android:orientation="vertical">
+            <TextView android:id="@+id/tvDescricao" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="@color/fluxo_text" android:textSize="15sp" android:textStyle="bold"
+                android:maxLines="1" android:ellipsize="end" tools:text="Supermercado Central" />
+            <TextView android:id="@+id/tvData" style="@style/Fluxo.Caption" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="4dp" tools:text="Hoje · Alimentação" />
+        </LinearLayout>
+        <TextView android:id="@+id/tvValor" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="8dp" android:textSize="15sp" android:textStyle="bold"
+            android:textColor="@color/fluxo_text" tools:text="- R$ 142,90" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

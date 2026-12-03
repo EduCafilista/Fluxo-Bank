@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView
+ xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"    android:id="@+id/cardRoot" style="@style/Fluxo.ActionCard"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="56dp" android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="12dp" android:paddingBottom="12dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView android:id="@+id/tvTitulo" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="@color/fluxo_text" android:textSize="15sp" android:textStyle="bold" tools:text="Mostrar dados" />
+            <TextView android:id="@+id/tvSubtitulo" style="@style/Fluxo.Caption" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="3dp" android:visibility="gone" />
+        </LinearLayout>
+        <TextView android:id="@+id/tvAcao" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:padding="6dp" android:textColor="@color/fluxo_debit" android:textSize="13sp"
+            android:textStyle="bold" android:visibility="gone" />
+        <ImageView android:id="@+id/ivChevron" android:layout_width="20dp" android:layout_height="20dp"
+            android:src="@drawable/ic_chevron" app:tint="@color/fluxo_muted" android:importantForAccessibility="no" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

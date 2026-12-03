@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+ xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/fluxo_bg">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:fillViewport="true">
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp"
+            android:paddingTop="20dp" android:paddingBottom="12dp">
+
+
+        <TextView android:id="@+id/tvTitulo" style="@style/Fluxo.Title"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="Extrato" />
+        <TextView android:id="@+id/tvSubtitulo" style="@style/Fluxo.Subtitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="Acompanhe entradas e saídas" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:background="@drawable/bg_saldo"
+            android:orientation="vertical" android:padding="20dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:text="Saldo atual" android:textColor="@color/fluxo_on_header_muted" android:textSize="13sp" />
+                
+            </LinearLayout>
+            <TextView android:id="@+id/tvSaldo" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:text="R$ —" android:textColor="#FFFFFF"
+                android:textSize="30sp" android:textStyle="bold" />
+        </LinearLayout>
+        <com.google.android.material.chip.ChipGroup android:id="@+id/chipsFiltro"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"
+            app:singleSelection="true" app:selectionRequired="true" app:chipSpacingHorizontal="8dp">
+            <com.google.android.material.chip.Chip android:id="@+id/chipTodos" style="@style/Fluxo.Chip"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Todos" android:checked="true" />
+            <com.google.android.material.chip.Chip android:id="@+id/chipEntradas" style="@style/Fluxo.Chip"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Entradas" />
+            <com.google.android.material.chip.Chip android:id="@+id/chipSaidas" style="@style/Fluxo.Chip"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Saídas" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:indeterminate="true" android:visibility="gone"
+            app:trackCornerRadius="4dp" app:indicatorColor="@color/fluxo_primary" app:trackColor="@color/fluxo_primary_soft" />
+        <TextView android:id="@+id/tvErro" style="@style/Fluxo.Error"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvExtrato"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:nestedScrollingEnabled="false" />
+
+        <TextView android:id="@+id/tvVazio" style="@style/Fluxo.Subtitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Nenhuma movimentação encontrada." android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMais" style="@style/Fluxo.Button.Outline" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:text="Carregar mais" android:visibility="gone" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <include android:id="@+id/bottomNav" layout="@layout/view_bottom_nav" />
+</LinearLayout>

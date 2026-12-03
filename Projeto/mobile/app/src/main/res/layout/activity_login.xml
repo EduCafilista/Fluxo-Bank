@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView
+ xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="@color/fluxo_bg">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="24dp">
+
+        <ImageView android:layout_width="52dp" android:layout_height="52dp" android:layout_gravity="center_horizontal"
+            android:layout_marginTop="28dp" android:src="@drawable/ic_logo" android:importantForAccessibility="no" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal" android:layout_marginTop="6dp" android:text="Fluxo"
+            android:textColor="@color/fluxo_text" android:textSize="28sp" android:textStyle="bold" />
+
+        <TextView android:id="@+id/tvTitulo" style="@style/Fluxo.Title"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="40dp" android:text="Bem-vindo ao Fluxo" />
+        <TextView android:id="@+id/tvSubtitulo" style="@style/Fluxo.Subtitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:text="Seu dinheiro, no seu ritmo." />
+
+        <TextView style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="E-mail" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilEmail" style="@style/Fluxo.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etEmail" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:hint="seu@email.com" android:textColorHint="#94A3B8"
+                android:inputType="textEmailAddress" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView style="@style/Fluxo.Label"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Senha" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilSenha" style="@style/Fluxo.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content" app:endIconMode="password_toggle" app:endIconTint="@color/fluxo_muted">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etSenha" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:hint="Sua senha" android:textColorHint="#94A3B8"
+                android:inputType="textPassword" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView android:id="@+id/tvEsqueci" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="end" android:layout_marginTop="10dp" android:padding="4dp"
+            android:text="Esqueci minha senha" android:textColor="@color/fluxo_primary"
+            android:textSize="13sp" android:textStyle="bold" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:indeterminate="true" android:visibility="gone"
+            app:trackCornerRadius="4dp" app:indicatorColor="@color/fluxo_primary" app:trackColor="@color/fluxo_primary_soft" />
+        <TextView android:id="@+id/tvErro" style="@style/Fluxo.Error"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <TextView android:id="@+id/tvAguarde" style="@style/Fluxo.Caption" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/aguarde"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEntrar" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:text="Entrar" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal" android:layout_marginTop="24dp" android:orientation="horizontal">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Ainda não tem uma conta? " android:textColor="@color/fluxo_muted" android:textSize="14sp" />
+            <TextView android:id="@+id/btnCriarConta" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Criar minha conta" android:textColor="@color/fluxo_primary"
+                android:textSize="14sp" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

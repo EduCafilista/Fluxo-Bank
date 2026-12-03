@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Fluxo</string>
+    <string name="entrar">Entrar</string>
+    <string name="criar_conta">Criar conta</string>
+    <string name="email">E-mail</string>
+    <string name="senha">Senha</string>
+    <string name="nome">Nome completo</string>
+    <string name="cpf">CPF</string>
+    <string name="nascimento">Data de nascimento (dd/mm/aaaa)</string>
+    <string name="dois_fatores">Ativar verificação em duas etapas (2FA)</string>
+    <string name="codigo">Código de 6 dígitos</string>
+    <string name="validar">Validar</string>
+    <string name="saldo">Saldo disponível</string>
+    <string name="atualizar">Atualizar</string>
+    <string name="sair">Sair</string>
+    <string name="aguarde">Conectando… a primeira chamada pode levar até 1 minuto.</string>
+    <string name="continuar">Continuar</string>
+    <string name="cancelar">Cancelar</string>
+</resources>

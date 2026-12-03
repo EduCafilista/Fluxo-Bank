@@ -1,0 +1,21 @@
+<resources>
+    <!-- Paleta Fluxo (azul). Os nomes antigos foram mantidos para não quebrar telas existentes. -->
+    <color name="fluxo_primary">#2563EB</color>
+    <color name="fluxo_primary_dark">#1D4ED8</color>
+    <color name="fluxo_primary_soft">#EFF6FF</color>
+    <color name="fluxo_dark">#0F172A</color>
+    <color name="fluxo_navy">#0F172A</color>
+    <color name="fluxo_accent">#DBEAFE</color>
+    <color name="fluxo_bg">#F7F9FC</color>
+    <color name="fluxo_surface">#FFFFFF</color>
+    <color name="fluxo_border">#E5E7EB</color>
+    <color name="fluxo_track">#E2E8F0</color>
+    <color name="fluxo_text">#0F172A</color>
+    <color name="fluxo_muted">#64748B</color>
+    <color name="fluxo_credit">#16A34A</color>
+    <color name="fluxo_credit_soft">#DCFCE7</color>
+    <color name="fluxo_debit">#DC2626</color>
+    <color name="fluxo_danger_soft">#FEF2F2</color>
+    <color name="fluxo_on_header">#FFFFFF</color>
+    <color name="fluxo_on_header_muted">#CBD5E1</color>
+</resources>
