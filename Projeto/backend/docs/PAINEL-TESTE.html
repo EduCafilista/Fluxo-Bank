@@ -142,7 +142,7 @@
       <div><b>Primeiro passo:</b> cole a URL do seu serviço no Render acima e clique em
       <b>Testar conexão</b>. Depois clique em <b>Rodar diagnóstico</b> — ele verifica o banco,
       a versão do pacote e as barreiras de segurança. O <b>fluxo completo</b> cria uma conta de teste
-      de verdade (CPF aleatório, sem saldo) para exercitar cadastro → login → transferência → logout.</div>
+      de verdade (CPF aleatório, sem saldo) e verifica o bloqueio de login enquanto a abertura está em análise.</div>
     </div>
 
     <div class="card">
@@ -246,7 +246,7 @@
         <li>Cole a URL do Render (ex.: <code>https://fluxo-api-w858.onrender.com</code>) — pode colar sem o <code>/api/v1</code>.</li>
         <li>Clique em <b>Testar conexão</b>. Se aparecer verde, a API respondeu.</li>
         <li>Clique em <b>Rodar diagnóstico</b>: não cria dados, serve para validar cada deploy.</li>
-        <li>Quer testar o fluxo real? <b>Rodar fluxo completo</b> cria 1 conta de teste e executa cadastro → login → saldo → transferência recusada → RBAC → logout.</li>
+        <li><b>Rodar fluxo completo</b> cria uma solicitação de teste e confere que a conta aguarda aprovação para entrar.</li>
         <li>Na aba <b>Testar rotas</b>, faça login com a conta criada e dispare qualquer endpoint (Pix, cartões, agendamentos, recuperação de senha...).</li>
         <li>Para testar a <b>recuperação de senha</b>: (1) solicite a recuperação informando CPF, e-mail ou telefone, (2) emita o código de 6 dígitos como ADMIN no backoffice ou via <code>php artisan senha:gerar-codigo {identificador}</code>, (3) valide o código de 6 dígitos e (4) cadastre a nova senha.</li>
         <li>Se algo der errado, clique em <b>Exportar relatório</b> e me envie o arquivo.</li>
@@ -517,9 +517,11 @@ async function rodarDiagnostico(api, opts = {}) {
   }
 
   const login = await api.req('/api/v1/login', { method: 'POST', body: { email, password: senha } });
-  if (login.status === 200 && login.resp && login.resp.token) {
+  if (cad.status === 201 && cad.resp?.status_abertura === 'EM_ANALISE' && login.status === 403) {
+    add('Fluxo real', 'login antes da aprovação', 'ok', 'A conta aguarda decisão por e-mail.');
+  } else if (login.status === 200 && login.resp && login.resp.token) {
     cred.token = login.resp.token;
-    add('Fluxo real', 'login com a conta nova', 'ok', 'token recebido' + (login.resp.precisa_2fa ? ' (2FA pendente)' : ''));
+    add('Fluxo real', 'login com a conta nova', cad.resp?.status_abertura === 'APROVADA' ? 'ok' : 'falha', 'Token recebido da API.');
   } else if (login.status === 429) {
     add('Fluxo real', 'login com a conta nova', 'warn', 'HTTP 429 — rate limit no login, espere 1 minuto e rode de novo');
   } else {

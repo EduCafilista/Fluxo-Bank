@@ -25,7 +25,7 @@ class GestaoWebTest extends TestCase
             'password' => 'teste1234',
             'password_confirmation' => 'teste1234',
             'perfil' => 'ADMIN',
-        ])->assertRedirect(route('web.login'));
+        ])->assertRedirect(route('web.register.received'));
         $cliente = User::whereEmail($email)->firstOrFail();
         $this->assertSame('CLIENTE', $cliente->perfil);
         $this->assertSame('EM_ANALISE', $cliente->conta->status_abertura);

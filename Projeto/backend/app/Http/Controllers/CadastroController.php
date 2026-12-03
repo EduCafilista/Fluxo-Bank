@@ -78,7 +78,7 @@ class CadastroController extends Controller
         $cliente = $conta->cliente;
 
         return response()->json([
-            'mensagem' => 'Solicitação de abertura recebida. Aguarde a análise da administração e acompanhe o resultado na sua conta.',
+            'mensagem' => 'Solicitação de abertura recebida. A aprovação ou a recusa será informada no e-mail cadastrado. O acesso é liberado após a aprovação.',
             'conta' => $conta->numero,
             'tipo_conta' => $conta->tipo_conta,
             'status_abertura' => $conta->status_abertura,

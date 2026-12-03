@@ -5,8 +5,14 @@
 <link rel="stylesheet" href="{{ asset('assets/fluxo.css') }}"><link rel="stylesheet" href="{{ asset('assets/fluxo-theme.css') }}"><script defer src="{{ asset('assets/fluxo.js') }}"></script>
 </head><body class="guest-body">
 @php($telaLogin = request()->routeIs('web.login'))
+@php($telaCadastro = request()->routeIs('web.register', 'web.register.received'))
 <div class="guest-layout">
- <section class="guest-feature"><a class="brand brand-light" href="{{ route('web.login') }}"><img src="{{ asset('assets/fluxo-mark.svg') }}" alt=""><span>fluxo<span class="brand-period">.</span></span></a>
+ <section class="guest-feature">
+   @if($telaCadastro)
+     <div class="brand brand-light"><img src="{{ asset('assets/fluxo-mark.svg') }}" alt=""><span>fluxo<span class="brand-period">.</span></span></div>
+   @else
+     <a class="brand brand-light" href="{{ route('web.login') }}"><img src="{{ asset('assets/fluxo-mark.svg') }}" alt=""><span>fluxo<span class="brand-period">.</span></span></a>
+   @endif
    <div class="guest-feature-content"><span class="pill-light">BANCO DIGITAL, DO SEU JEITO</span><h1>Seu dinheiro,<br><em>no seu ritmo.</em></h1><p>Mais controle para realizar o que importa. Simples, seguro e sempre ao seu lado.</p>
      @unless($telaLogin)<div class="guest-feature-card"><span>✦</span><div><strong>Uma experiência mais fluida.</strong><small>Contas, Pix e cartões em um só lugar.</small></div></div>@endunless
    </div>

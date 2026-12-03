@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\AuthService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -10,6 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class WebAuthenticated
 {
+    public function __construct(private AuthService $auth) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user('web');
@@ -29,7 +32,14 @@ class WebAuthenticated
             || $token?->expires_at?->lte($agora)
             || ($token && $expiracao > 0 && $token->created_at->lte($agora->copy()->subMinutes($expiracao)));
 
+        $erro = null;
         if (! $tokenDoUsuario || $expirou || in_array('2fa:pendente', $token->abilities ?? [], true)) {
+            $erro = 'Sua sessão expirou. Entre novamente.';
+        } elseif (! $this->auth->aberturaPermiteAcesso($user)) {
+            $erro = AuthService::MENSAGEM_ABERTURA_PENDENTE;
+        }
+
+        if ($erro !== null) {
             if ($tokenDoUsuario) {
                 $token->delete();
             }
@@ -38,7 +48,7 @@ class WebAuthenticated
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('web.login')->with('erro', 'Sua sessão expirou. Entre novamente.');
+            return redirect()->route('web.login')->with('erro', $erro);
         }
 
         $request->session()->put('fluxo_ultima_atividade', $agora->timestamp);
