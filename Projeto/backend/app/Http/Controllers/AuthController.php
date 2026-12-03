@@ -54,7 +54,7 @@ class AuthController extends Controller
         return response()->json([
             'canal' => $codigo['canal'],
             'expira_em' => $codigo['expira_em'],
-            'codigo_teste' => app()->environment(['local', 'testing']) ? $codigo['codigo'] : null,
+            'codigo_teste' => app()->environment('testing') ? $codigo['codigo'] : null,
         ]);
     }
 
@@ -67,7 +67,7 @@ class AuthController extends Controller
         return response()->json([
             'mensagem' => 'Código de ativação enviado por e-mail. Confirme antes de habilitar o 2FA.',
             'expira_em' => $desafio['expira_em'],
-            'codigo_teste' => app()->environment(['local', 'testing']) ? $desafio['codigo'] : null,
+            'codigo_teste' => app()->environment('testing') ? $desafio['codigo'] : null,
         ], 202);
     }
 

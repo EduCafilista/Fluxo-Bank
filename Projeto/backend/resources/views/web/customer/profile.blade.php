@@ -7,7 +7,7 @@
     $pedidoCadastro = $pedidos->firstWhere('tipo', 'ALTERACAO_CADASTRAL');
     $pedidoDesbloqueio = $pedidos->firstWhere('tipo', 'DESBLOQUEIO_CONTA');
     $pedidoEncerramento = $pedidos->firstWhere('tipo', 'ENCERRAMENTO_CONTA');
-    $entrega2faDisponivel = config('fluxo.dois_fatores.entrega_email_ativa', false) && app(\App\Services\EntregaEmailService::class)->disponivel();
+    $entrega2faDisponivel = app(\App\Services\Servico2FA::class)->entregaDisponivel();
 @endphp
 @include('web.components.heading', [
     'heading' => 'Meu perfil e segurança',
@@ -63,9 +63,9 @@
 
         <section class="panel">
             <div class="panel-header"><h2>Verificação em duas etapas</h2>@include('web.components.icon', ['name' => 'shield'])</div>
-            <p class="muted sm">Uma camada adicional de segurança por código temporário no acesso.</p>
+            <p class="muted sm">Ao entrar, você recebe um código temporário no e-mail do seu cadastro.</p>
             <div class="detail-item"><span class="key">Status</span><span class="pill {{ $usuario->dois_fatores_ativo ? 'green' : 'orange' }}">{{ $usuario->dois_fatores_ativo ? 'Ativa' : 'Inativa' }}</span></div>
-            @if(!$entrega2faDisponivel)<p class="hint">Ativação disponível após configurar o envio de códigos por e-mail no servidor.</p>@endif
+            @if(!$usuario->dois_fatores_ativo && !$entrega2faDisponivel)<p class="hint">O envio de códigos está indisponível. Tente ativar novamente mais tarde.</p>@endif
             <form method="post" action="{{ route('web.profile.2fa') }}" class="stack" data-confirm="Deseja {{ $usuario->dois_fatores_ativo ? 'desativar' : 'solicitar ativação do' }} 2FA?">
                 @csrf
                 <input type="hidden" name="ativar" value="{{ $usuario->dois_fatores_ativo ? 0 : 1 }}">
@@ -76,7 +76,7 @@
                 <hr class="panel-divider">
                 <form method="post" action="{{ route('web.profile.2fa.confirm') }}" class="stack">
                     @csrf
-                    <div class="field"><label for="codigo-ativacao">Código recebido no e-mail</label><input id="codigo-ativacao" name="codigo" inputmode="numeric" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required></div>
+                    <div class="field"><label for="codigo-ativacao">Código recebido no e-mail</label><input id="codigo-ativacao" name="codigo" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required></div>
                     <button class="btn btn-primary" type="submit">Confirmar ativação</button>
                 </form>
             @endif

@@ -12,7 +12,10 @@ class EntregaEmailService
     {
         if (! filter_var(config('mail.from.address'), FILTER_VALIDATE_EMAIL)) return false;
         if (config('fluxo.email.provedor') === 'resend') return filled(config('services.resend.key'));
-        return ! in_array(config('mail.default'), ['log', 'array', 'failover'], true);
+        $mailers = config('mail.mailers', []);
+        $transporte = $mailers[config('mail.default')]['transport'] ?? null;
+
+        return ! in_array($transporte, [null, 'log', 'array', 'failover'], true);
     }
 
     public function enviar(string $destinatario, string $assunto, string $texto): void
@@ -24,7 +27,9 @@ class EntregaEmailService
                     'from' => config('mail.from.name', 'Fluxo Bank').' <'.config('mail.from.address').'>',
                     'to' => [$destinatario], 'subject' => $assunto, 'text' => $texto,
                 ]);
-            if (! $resposta->successful()) throw new RuntimeException('Provedor de e-mail retornou '.$resposta->status());
+            if (! $resposta->successful()) {
+                throw new RuntimeException('Provedor de e-mail retornou '.$resposta->status(), $resposta->status());
+            }
             return;
         }
         Mail::raw($texto, fn ($m) => $m->to($destinatario)->subject($assunto));

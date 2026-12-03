@@ -19,7 +19,7 @@ class AuthService
     ) {}
 
     /**
-     * @return array{precisa_2fa:bool, token?:string, expira_em?:string, token_temporario?:string, codigo_teste?:string}
+     * @return array{precisa_2fa:bool, token?:string, expira_em?:string, token_temporario?:string, codigo_teste?:string|null}
      */
     public function login(string $email, string $senha, bool $comRenovacao = false): array
     {
@@ -58,7 +58,7 @@ class AuthService
                 'token_temporario' => $temporario->plainTextToken,
                 'canal' => $codigo['canal'],
                 'expira_em' => $codigo['expira_em'],
-                'codigo_teste' => app()->environment(['local', 'testing']) ? $codigo['codigo'] : null,
+                'codigo_teste' => app()->environment('testing') ? $codigo['codigo'] : null,
             ];
         }
 
@@ -136,9 +136,7 @@ class AuthService
         if ($user->dois_fatores_ativo) {
             throw new RegraDeNegocioException('A verificação em duas etapas já está ativa.', 409);
         }
-        if (! config('fluxo.dois_fatores.entrega_email_ativa')
-            || config('fluxo.dois_fatores.canal') !== 'EMAIL'
-            || ! app(EntregaEmailService::class)->disponivel()) {
+        if (! $this->doisFatores->entregaDisponivel()) {
             throw new RegraDeNegocioException('Configure o envio de e-mail antes de ativar o 2FA.', 503);
         }
 
