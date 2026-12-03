@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\ChamadoSuporteResource;
 use App\Http\Resources\ContaResource;
 use App\Http\Resources\LancamentoResource;
+use App\Models\ChamadoSuporte;
 use App\Models\Conta;
 use App\Services\ContaService;
 use App\Services\LimitePixService;
 use App\Services\RelatorioService;
+use App\Services\SolicitacaoContaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -68,24 +71,28 @@ class ContaController extends Controller
         ]);
     }
 
-    public function desbloquear(Request $request): JsonResponse
+    public function desbloquear(Request $request, SolicitacaoContaService $servico): JsonResponse
     {
-        $conta = $this->contas->desbloquear($this->contaDoUsuario($request));
+        $dados = $request->validate(['mensagem' => 'nullable|string|max:2000']);
+        $chamado = $servico->solicitar($request->user(), ChamadoSuporte::TIPO_DESBLOQUEIO_CONTA, [], $dados['mensagem'] ?? '');
 
         return response()->json([
-            'mensagem' => 'Conta desbloqueada.',
-            'conta' => new ContaResource($conta),
-        ]);
+            'mensagem' => 'Solicitação de desbloqueio enviada para análise.',
+            'solicitacao' => new ChamadoSuporteResource($chamado),
+            'conta' => new ContaResource($this->contaDoUsuario($request)),
+        ], 202);
     }
 
-    public function encerrar(Request $request): JsonResponse
+    public function encerrar(Request $request, SolicitacaoContaService $servico): JsonResponse
     {
-        $conta = $this->contas->encerrar($this->contaDoUsuario($request));
+        $dados = $request->validate(['mensagem' => 'nullable|string|max:2000']);
+        $chamado = $servico->solicitar($request->user(), ChamadoSuporte::TIPO_ENCERRAMENTO_CONTA, [], $dados['mensagem'] ?? '');
 
         return response()->json([
-            'mensagem' => 'Conta encerrada.',
-            'conta' => new ContaResource($conta),
-        ]);
+            'mensagem' => 'Solicitação de encerramento enviada para análise.',
+            'solicitacao' => new ChamadoSuporteResource($chamado),
+            'conta' => new ContaResource($this->contaDoUsuario($request)),
+        ], 202);
     }
 
     private function contaDoUsuario(Request $request): Conta

@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\ChamadoSuporteResource;
 use App\Models\Cartao;
+use App\Models\ChamadoSuporte;
 use App\Services\CartoesService;
+use App\Services\SolicitacaoContaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -65,13 +68,21 @@ class CartaoController extends Controller
         ]);
     }
 
-    public function limite(Request $request, Cartao $cartao): JsonResponse
+    public function limite(Request $request, Cartao $cartao, SolicitacaoContaService $servico): JsonResponse
     {
         $this->garantirDono($request, $cartao);
 
         $dados = $request->validate(['limite_centavos' => 'required|integer|min:0']);
 
-        $cartao = $this->cartoes->ajustarLimite($cartao, (int) $dados['limite_centavos']);
+        $resultado = $servico->ajustarLimiteCartao($request->user(), $cartao, (int) $dados['limite_centavos']);
+        if ($resultado instanceof ChamadoSuporte) {
+            return response()->json([
+                'mensagem' => 'Solicitação de aumento do limite enviada para análise.',
+                'solicitacao' => new ChamadoSuporteResource($resultado),
+                'cartao' => $this->formatar($cartao->refresh()->load(['fisico', 'virtual'])),
+            ], 202);
+        }
+        $cartao = $resultado;
 
         return response()->json([
             'mensagem' => 'Limite atualizado.',

@@ -14,6 +14,7 @@ class Sanitizador
         'secret', 'api_key', '_token', 'payload_emv', 'linha_digitavel', 'valor_chave',
         'codigo_teste', 'hash_payload', 'codigo_recuperacao', 'chave_pix',
         'descricao', 'motivo', 'motivo_recusa_abertura', 'mensagem', 'resposta', 'endereco_entrega',
+        'dados_atuais', 'dados_solicitados', 'historico',
     ];
 
     private const MASCARADOS = ['cpf', 'cnpj', 'numero_cartao', 'cartao'];

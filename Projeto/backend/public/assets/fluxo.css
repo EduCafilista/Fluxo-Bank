@@ -160,3 +160,37 @@
 @media (min-width: 961px) {
     .topbar .mobile-menu-toggle { display: none; }
 }
+
+/* Central de solicitações e acompanhamento das decisões. */
+.nav-item > span { padding-block: 6px; line-height: 1.35; }
+.request-tabs .btn { min-height: 40px; padding: 10px 14px; font-size: 12px; }
+.request-list td:first-child { max-width: 300px; }
+.request-changes { margin-top: 14px; }
+.request-changes .data-table { min-width: 0; table-layout: fixed; }
+.request-changes caption { text-align: left; color: var(--muted); font-size: 11px; padding: 0 0 10px; }
+.request-changes td { overflow-wrap: anywhere; }
+.request-result { margin: 0; padding: 11px 13px; background: var(--bg); border-left: 3px solid var(--blue); border-radius: 0 8px 8px 0; color: var(--ink-soft); font-size: 12px; }
+.request-details { border-top: 1px solid var(--line); }
+.request-details > summary { cursor: pointer; padding-top: 13px; color: var(--blue); font-size: 12px; font-weight: 750; }
+.request-details > .stack { padding-top: 15px; }
+.request-history { margin: 0; padding: 0 0 0 8px; list-style: none; }
+.request-history > li { position: relative; border-left: 2px solid var(--line); padding: 0 0 20px 18px; }
+.request-history > li::before { content: ''; position: absolute; left: -5px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
+.request-history > li:last-child { padding-bottom: 0; border-left-color: transparent; }
+.request-history-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.request-history-heading strong { font-size: 12px; }
+.request-history-heading time { color: var(--muted); font-size: 11px; }
+.request-history p { margin: 5px 0 0; }
+.request-history .ticket-message { font-size: 12px; }
+.request-history + .hint { margin-top: 16px; }
+.info-box .text-link { white-space: normal; overflow-wrap: anywhere; }
+[id^="atendimento-"], #solicitar-cadastro, #protecao-conta, #encerrar-conta { scroll-margin-top: 20px; }
+@media (max-width: 720px) {
+    .page-heading:has(> .btn) { flex-direction: column; align-items: flex-start; }
+    .request-list td:first-child { max-width: none; }
+    .request-changes caption { display: block; width: 100%; }
+    .request-tabs { gap: 6px; }
+    .request-tabs .btn { flex: 1 1 130px; }
+    .topbar-left, .topbar-breadcrumb { min-width: 0; }
+    .topbar-breadcrumb strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

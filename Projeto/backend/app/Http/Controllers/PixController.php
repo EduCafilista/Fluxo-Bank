@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\ChamadoSuporteResource;
+use App\Models\ChamadoSuporte;
 use App\Models\CobrancaPix;
-use App\Services\ConfiguracaoLimitePixService;
 use App\Services\ContaService;
 use App\Services\LimitePixService;
 use App\Services\PagamentosService;
+use App\Services\SolicitacaoContaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -40,6 +42,7 @@ class PixController extends Controller
         $conta = $request->user()->conta()->firstOrFail();
         $paginas = CobrancaPix::where('conta_id', $conta->id)->latest('id')
             ->paginate(min(max((int) $request->query('per_page', 20), 1), 50));
+
         return response()->json($paginas->through(fn (CobrancaPix $c) => [
             'id' => $c->id, 'txid' => $c->txid, 'valor_centavos' => $c->valor_centavos,
             'descricao' => $c->descricao, 'situacao' => $c->situacao(),
@@ -53,6 +56,7 @@ class PixController extends Controller
     {
         $conta = $request->user()->conta()->firstOrFail();
         $this->pagamentos->cancelarCobrancaPix($conta, $cobranca);
+
         return response()->json(['mensagem' => 'Cobrança Pix cancelada.']);
     }
 
@@ -104,7 +108,7 @@ class PixController extends Controller
         return response()->json($this->limites->resumo($conta));
     }
 
-    public function ajustarLimites(Request $request, ConfiguracaoLimitePixService $servico): JsonResponse
+    public function ajustarLimites(Request $request, SolicitacaoContaService $servico): JsonResponse
     {
         $dados = $request->validate([
             'por_transacao' => 'required|integer|min:1',
@@ -112,7 +116,14 @@ class PixController extends Controller
             'noturno' => 'required|integer|min:1',
         ]);
         $conta = $request->user()->conta()->firstOrFail();
-        $servico->ajustar($conta, (int) $dados['por_transacao'], (int) $dados['diario'], (int) $dados['noturno']);
+        $resultado = $servico->ajustarLimitesPix($request->user(), (int) $dados['por_transacao'], (int) $dados['diario'], (int) $dados['noturno']);
+        if ($resultado instanceof ChamadoSuporte) {
+            return response()->json([
+                'mensagem' => 'Solicitação de aumento dos limites Pix enviada para análise.',
+                'solicitacao' => new ChamadoSuporteResource($resultado),
+                'limites_pix' => $this->limites->resumo($conta),
+            ], 202);
+        }
 
         return response()->json($this->limites->resumo($conta));
     }

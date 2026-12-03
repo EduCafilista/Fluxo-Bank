@@ -24,9 +24,8 @@
     $administrador = $usuario->ehBackoffice();
     $nav = $administrador ? [
         ['title'=>'Visão geral','route'=>'web.admin.dashboard','icon'=>'home'],
-        ['title'=>'Solicitações','route'=>'web.admin.requests','icon'=>'wallet'],
+        ['title'=>'Solicitações e chamados','short_title'=>'Central','route'=>'web.admin.requests','pattern'=>'web.admin.tickets.*','icon'=>'headphones'],
         ['title'=>'Contas e KYC','route'=>'web.admin.accounts','icon'=>'wallet'],
-        ['title'=>'Chamados','route'=>'web.admin.tickets','icon'=>'headphones'],
         ['title'=>'Auditoria','route'=>'web.admin.audit','icon'=>'shield'],
         ['title'=>'Usuários','route'=>'web.admin.users.index','pattern'=>'web.admin.users.*','icon'=>'users'],
     ] : [
@@ -38,7 +37,7 @@
         ['title'=>'Agendamentos','route'=>'web.schedules','icon'=>'calendar'],
         ['title'=>'Assinaturas','route'=>'web.subscriptions','icon'=>'repeat'],
         ['title'=>'Viagens','route'=>'web.travel','icon'=>'plane'],
-        ['title'=>'Suporte','route'=>'web.support','icon'=>'headphones'],
+        ['title'=>'Solicitações e suporte','route'=>'web.support','icon'=>'headphones'],
         ['title'=>'Meu perfil','route'=>'web.profile','icon'=>'user'],
     ];
     $tituloAtual = $title ?? ($administrador ? 'Administração' : 'Início');
@@ -54,10 +53,10 @@
         <nav class="side-nav" aria-label="Navegação principal">
         @foreach($nav as $item)
             @if($item['route'] === 'web.admin.users.index' && $usuario->perfil !== 'ADMIN') @continue @endif
-            <a class="nav-item {{ request()->routeIs($item['pattern'] ?? $item['route'], $item['route'].'.*') ? 'active' : '' }}" href="{{ route($item['route']) }}">
+            <a class="nav-item {{ request()->routeIs($item['pattern'] ?? $item['route'], $item['route'], $item['route'].'.*') ? 'active' : '' }}" href="{{ route($item['route']) }}">
                 @include('web.components.icon',['name'=>$item['icon']])
                 <span>{{ $item['title'] }}</span>
-                @if(request()->routeIs($item['pattern'] ?? $item['route'], $item['route'].'.*'))<i class="active-dot"></i>@endif
+                @if(request()->routeIs($item['pattern'] ?? $item['route'], $item['route'], $item['route'].'.*'))<i class="active-dot"></i>@endif
             </a>
         @endforeach
         </nav>
@@ -94,7 +93,7 @@
 </div>
 <nav class="mobile-bottom-nav" aria-label="Navegação rápida">
     @foreach($mobileNav as $item)
-        <a href="{{ route($item['route']) }}" class="{{ request()->routeIs($item['pattern'] ?? $item['route'], $item['route'].'.*') ? 'active' : '' }}">@include('web.components.icon',['name'=>$item['icon']])<span>{{ $item['title'] }}</span></a>
+        <a href="{{ route($item['route']) }}" class="{{ request()->routeIs($item['pattern'] ?? $item['route'], $item['route'], $item['route'].'.*') ? 'active' : '' }}" aria-label="{{ $item['title'] }}">@include('web.components.icon',['name'=>$item['icon']])<span>{{ $item['short_title'] ?? $item['title'] }}</span></a>
     @endforeach
 </nav>
 <div class="sidebar-overlay" data-sidebar-overlay></div>

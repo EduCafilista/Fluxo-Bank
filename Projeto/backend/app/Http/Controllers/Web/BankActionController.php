@@ -21,12 +21,12 @@ use App\Services\AssinaturaService;
 use App\Services\AuthService;
 use App\Services\AvisoViagemService;
 use App\Services\CartoesService;
+use App\Services\ChamadoSuporteService;
 use App\Services\ChavePixService;
 use App\Services\CompraDebitoSimuladaService;
-use App\Services\ConfiguracaoLimitePixService;
 use App\Services\ContaService;
-use App\Services\GestaoUsuariosService;
 use App\Services\PagamentosService;
+use App\Services\SolicitacaoContaService;
 use App\Services\TransferenciaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,15 +60,18 @@ class BankActionController extends Controller
         return $cartao;
     }
 
-    public function ajustarLimitesPix(Request $request, ConfiguracaoLimitePixService $servico): RedirectResponse
+    public function ajustarLimitesPix(Request $request, SolicitacaoContaService $servico): RedirectResponse
     {
         $dados = $request->validate([
             'por_transacao' => 'required|string', 'diario' => 'required|string', 'noturno' => 'required|string',
         ]);
-        $servico->ajustar($this->conta($request), $this->centavos($dados['por_transacao']),
+        $resultado = $servico->ajustarLimitesPix($request->user('web'), $this->centavos($dados['por_transacao']),
             $this->centavos($dados['diario']), $this->centavos($dados['noturno']));
+        if ($resultado instanceof ChamadoSuporte) {
+            return $this->pedidoEnviado($resultado);
+        }
 
-        return back()->with('sucesso', 'Limites Pix atualizados respeitando os tetos da instituição.');
+        return back()->with('sucesso', 'Limites Pix reduzidos. A proteção já está em vigor.');
     }
 
     public function revisarTransferencia(Request $request, ChavePixService $chaves): RedirectResponse
@@ -88,8 +91,7 @@ class BankActionController extends Controller
                 $chave = $chaves->resolver($dados['destino']);
             } catch (RegraDeNegocioException $e) {
                 if ($e->statusHttp() === 404) {
-                    throw ValidationException::withMessages(['destino' =>
-                        'Chave Pix não encontrada ou inativa. Confira os dados e tente novamente.']);
+                    throw ValidationException::withMessages(['destino' => 'Chave Pix não encontrada ou inativa. Confira os dados e tente novamente.']);
                 }
                 throw $e;
             }
@@ -157,6 +159,7 @@ class BankActionController extends Controller
     {
         $servico->cancelarCobrancaPix($this->conta($request), $cobranca);
         $request->session()->forget('fluxo_cobranca');
+
         return redirect()->route('web.pix.receive')->with('sucesso', 'Cobrança Pix cancelada.');
     }
 
@@ -207,12 +210,15 @@ class BankActionController extends Controller
         return back()->with('sucesso', 'Permissão de compras on-line atualizada.');
     }
 
-    public function limiteCartao(Request $request, Cartao $cartao, CartoesService $servico): RedirectResponse
+    public function limiteCartao(Request $request, Cartao $cartao, SolicitacaoContaService $servico): RedirectResponse
     {
         $dados = $request->validate(['valor' => 'required|string']);
-        $servico->ajustarLimite($this->cartaoDoCliente($request, $cartao), $this->centavos($dados['valor']));
+        $resultado = $servico->ajustarLimiteCartao($request->user('web'), $this->cartaoDoCliente($request, $cartao), $this->centavos($dados['valor']));
+        if ($resultado instanceof ChamadoSuporte) {
+            return $this->pedidoEnviado($resultado);
+        }
 
-        return back()->with('sucesso', 'Limite atualizado.');
+        return back()->with('sucesso', 'Limite do cartão reduzido. A proteção já está em vigor.');
     }
 
     public function simularCompra(Request $request, CompraDebitoSimuladaService $servico): RedirectResponse
@@ -414,15 +420,15 @@ class BankActionController extends Controller
         return back()->with('sucesso', 'Aviso de viagem cancelado.');
     }
 
-    public function criarChamado(Request $request): RedirectResponse
+    public function criarChamado(Request $request, ChamadoSuporteService $servico): RedirectResponse
     {
         $dados = $request->validate(['assunto' => 'required|string|max:120', 'mensagem' => 'required|string|max:2000']);
-        $request->user('web')->chamados()->create($dados + ['status' => ChamadoSuporte::STATUS_ABERTO]);
+        $servico->abrir($request->user('web'), $dados['assunto'], $dados['mensagem']);
 
         return back()->with('sucesso', 'Chamado aberto. Nossa equipe acompanhará sua solicitação.');
     }
 
-    public function atualizarCadastro(Request $request, GestaoUsuariosService $servico): RedirectResponse
+    public function atualizarCadastro(Request $request, SolicitacaoContaService $servico): RedirectResponse
     {
         $usuario = $request->user('web');
         $pj = $usuario->cliente?->tipo_cliente === 'PJ';
@@ -432,18 +438,10 @@ class BankActionController extends Controller
         ] + ($pj
             ? ['razao_social' => 'required|string|max:150', 'representante_legal' => 'required|string|max:150']
             : ['name' => 'required|string|max:120']));
-        $mudouEmail = $dados['email'] !== $usuario->email;
-        $servico->editar($usuario, $dados, $usuario);
+        unset($dados['current_password']);
+        $chamado = $servico->solicitar($usuario, 'ALTERACAO_CADASTRAL', $dados);
 
-        if ($mudouEmail) {
-            auth('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect()->route('web.login')->with('sucesso', 'E-mail atualizado. Entre novamente.');
-        }
-
-        return back()->with('sucesso', 'Dados cadastrais atualizados.');
+        return $this->pedidoEnviado($chamado);
     }
 
     public function bloquearConta(Request $request, ContaService $servico): RedirectResponse
@@ -454,19 +452,26 @@ class BankActionController extends Controller
         return back()->with('sucesso', 'Sua conta foi bloqueada preventivamente.');
     }
 
-    public function desbloquearConta(Request $request, ContaService $servico): RedirectResponse
+    public function desbloquearConta(Request $request, SolicitacaoContaService $servico): RedirectResponse
     {
-        $servico->desbloquear($this->conta($request));
+        $dados = $request->validate(['mensagem' => 'nullable|string|max:2000']);
+        $chamado = $servico->solicitar($request->user('web'), 'DESBLOQUEIO_CONTA', [], $dados['mensagem'] ?? '');
 
-        return back()->with('sucesso', 'Conta desbloqueada.');
+        return $this->pedidoEnviado($chamado);
     }
 
-    public function encerrarConta(Request $request, ContaService $servico): RedirectResponse
+    public function encerrarConta(Request $request, SolicitacaoContaService $servico): RedirectResponse
     {
-        $dados = $request->validate(['confirmacao' => 'required|in:ENCERRAR']);
-        $servico->encerrar($this->conta($request));
+        $dados = $request->validate(['confirmacao' => 'required|in:ENCERRAR', 'mensagem' => 'nullable|string|max:2000']);
+        $chamado = $servico->solicitar($request->user('web'), 'ENCERRAMENTO_CONTA', [], $dados['mensagem'] ?? '');
 
-        return back()->with('sucesso', 'Conta encerrada.');
+        return $this->pedidoEnviado($chamado);
+    }
+
+    private function pedidoEnviado(ChamadoSuporte $chamado): RedirectResponse
+    {
+        return redirect()->route('web.support')
+            ->with('sucesso', 'Solicitação #'.$chamado->id.' enviada para análise. A alteração será aplicada após aprovação. Acompanhe a decisão nesta página.');
     }
 
     public function confirmarAtivacaoDoisFatores(Request $request, AuthService $servico): RedirectResponse
@@ -477,6 +482,7 @@ class BankActionController extends Controller
         auth('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect()->route('web.login')->with('sucesso', '2FA ativado. Entre novamente para usar o código recebido por e-mail.');
     }
 
@@ -487,6 +493,7 @@ class BankActionController extends Controller
         if ($dados['ativar']) {
             $servico->solicitarAtivacaoDoisFatores($user);
             $request->session()->put('fluxo_ativacao_2fa_pendente', true);
+
             return back()->with('sucesso', 'Enviamos um código para seu e-mail. Confirme abaixo para ativar.');
         }
         $servico->desativarDoisFatores($user);

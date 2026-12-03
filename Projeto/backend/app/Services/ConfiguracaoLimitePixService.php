@@ -12,14 +12,8 @@ class ConfiguracaoLimitePixService
 {
     public function ajustar(Conta $conta, int $porTransacao, int $diario, int $noturno): LimitePix
     {
+        $this->validar($porTransacao, $diario, $noturno);
         $tetos = config('fluxo.limites_pix');
-        if ($porTransacao < 1 || $diario < 1 || $noturno < 1
-            || $porTransacao > (int) $tetos['por_transacao']
-            || $diario > (int) $tetos['diario']
-            || $noturno > (int) $tetos['noturno_por_transacao']
-            || $porTransacao > $diario || $noturno > $porTransacao) {
-            throw new RegraDeNegocioException('Respeite os tetos aprovados. O limite noturno pode ser de até o limite por transação diurno, que deve caber no limite diário.');
-        }
 
         return DB::transaction(function () use ($conta, $porTransacao, $diario, $noturno, $tetos) {
             $conta = Conta::query()->lockForUpdate()->findOrFail($conta->id);
@@ -53,5 +47,17 @@ class ConfiguracaoLimitePixService
 
             return $limite;
         });
+    }
+
+    public function validar(int $porTransacao, int $diario, int $noturno): void
+    {
+        $tetos = config('fluxo.limites_pix');
+        if ($porTransacao < 1 || $diario < 1 || $noturno < 1
+            || $porTransacao > (int) $tetos['por_transacao']
+            || $diario > (int) $tetos['diario']
+            || $noturno > (int) $tetos['noturno_por_transacao']
+            || $porTransacao > $diario || $noturno > $porTransacao) {
+            throw new RegraDeNegocioException('Respeite os tetos aprovados. O limite noturno pode ser de até o limite por transação diurno, que deve caber no limite diário.');
+        }
     }
 }
