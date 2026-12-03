@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\RegraDeNegocioException;
 use App\Models\CodigoVerificacao;
+use App\Models\Conta;
 use App\Models\LogAuditoria;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,8 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthService
 {
+    public const MENSAGEM_ABERTURA_PENDENTE = 'O acesso é liberado após a aprovação da conta. Consulte o e-mail informado no cadastro.';
+
     public function __construct(
         private AuditoriaService $auditoria,
         private Servico2FA $doisFatores,
@@ -38,6 +41,8 @@ class AuthService
 
             throw new RegraDeNegocioException('Credenciais inválidas.', 401);
         }
+
+        $this->exigirAberturaAprovada($user);
 
         $user->forceFill(['tentativas_login' => 0, 'bloqueado_ate' => null])->save();
 
@@ -69,6 +74,7 @@ class AuthService
 
     public function validarSegundoFator(User $user, string $codigo, bool $comRenovacao = false): array
     {
+        $this->exigirAberturaAprovada($user);
         $this->doisFatores->validar($user, $codigo, CodigoVerificacao::FINALIDADE_LOGIN);
 
         $user->currentAccessToken()?->delete();
@@ -92,6 +98,8 @@ class AuthService
                 throw new RegraDeNegocioException('A sessão já expirou ou foi renovada.', 401);
             }
 
+            $this->exigirAberturaAprovada($travado);
+
             $this->revogarSessao($user);
 
             return $this->emitirToken($travado, true);
@@ -113,6 +121,8 @@ class AuthService
                 throw new RegraDeNegocioException('Token de renovação inválido ou expirado.', 401);
             }
 
+            $this->exigirAberturaAprovada($user);
+
             $idAcesso = (int) substr($vigente->name, strlen('refresh:'));
             $user->tokens()->whereKey($idAcesso)->delete();
             $vigente->delete();
@@ -129,6 +139,19 @@ class AuthService
         });
 
         $this->auditoria->registrar(LogAuditoria::CATEGORIA_ACESSO, 'LOGOUT', [], usuarioId: $user->id);
+    }
+
+    public function aberturaPermiteAcesso(User $user): bool
+    {
+        return $user->perfil !== User::PERFIL_CLIENTE
+            || $user->conta()->value('status_abertura') === Conta::ABERTURA_APROVADA;
+    }
+
+    public function exigirAberturaAprovada(User $user): void
+    {
+        if (! $this->aberturaPermiteAcesso($user)) {
+            throw new RegraDeNegocioException(self::MENSAGEM_ABERTURA_PENDENTE, 403);
+        }
     }
 
     public function solicitarAtivacaoDoisFatores(User $user): array

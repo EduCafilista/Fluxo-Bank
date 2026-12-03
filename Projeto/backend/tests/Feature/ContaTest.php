@@ -93,7 +93,7 @@ class ContaTest extends TestCase
                 'valor_centavos' => 1000,
             ])
             ->assertStatus(403)
-            ->assertJsonPath('erro', 'Conta com abertura não aprovada: não é possível debitar.');
+            ->assertJsonPath('erro', \App\Services\AuthService::MENSAGEM_ABERTURA_PENDENTE);
     }
 
     public function test_rota_inexistente_em_v1_retorna_404_sem_redirecionar(): void

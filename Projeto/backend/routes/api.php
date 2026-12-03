@@ -20,6 +20,7 @@ use App\Http\Controllers\PixController;
 use App\Http\Controllers\RecuperacaoSenhaController;
 use App\Http\Controllers\SolicitacaoContaController;
 use App\Http\Controllers\TransacaoController;
+use App\Http\Middleware\ApenasAberturaAprovada;
 use App\Http\Middleware\ContextoAuditoria;
 use Illuminate\Support\Facades\Route;
 
@@ -51,13 +52,13 @@ Route::prefix('senha/recuperacao')->middleware('throttle:10,1')->group(function 
 });
 
 Route::post('/2fa/validar', [AuthController::class, 'validarDoisFatores'])
-    ->middleware(['auth:sanctum', ContextoAuditoria::class, 'throttle:10,1,api-2fa-validar:'])
+    ->middleware(['auth:sanctum', ApenasAberturaAprovada::class, ContextoAuditoria::class, 'throttle:10,1,api-2fa-validar:'])
     ->name('2fa.validar');
 Route::post('/2fa/reenviar', [AuthController::class, 'reenviarDoisFatores'])
-    ->middleware(['auth:sanctum', ContextoAuditoria::class, 'throttle:3,5,api-2fa-reenviar:'])
+    ->middleware(['auth:sanctum', ApenasAberturaAprovada::class, ContextoAuditoria::class, 'throttle:3,5,api-2fa-reenviar:'])
     ->name('2fa.reenviar');
 
-Route::middleware(['auth:sanctum', '2fa.concluido', ContextoAuditoria::class, 'idempotencia'])->group(function () {
+Route::middleware(['auth:sanctum', ApenasAberturaAprovada::class, '2fa.concluido', ContextoAuditoria::class, 'idempotencia'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('/logout-all', [AuthController::class, 'logoutTodos'])->name('logout.all');
     Route::post('/refresh', [AuthController::class, 'refresh'])->name('refresh');

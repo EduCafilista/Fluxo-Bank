@@ -19,9 +19,14 @@ class NotificacaoAberturaService
             }
 
             $assunto = $aprovada ? 'Fluxo Bank — conta aprovada' : 'Fluxo Bank — solicitação recusada';
-            $texto = $aprovada
-                ? "Sua solicitação de abertura foi aprovada. Agência: {$conta->agencia}; conta: {$conta->numero}."
-                : 'Sua solicitação foi recusada. Motivo: '.($motivo ?: 'Entre em contato com o suporte.');
+            if ($aprovada) {
+                $acesso = rtrim((string) config('app.url'), '/').route('web.login', absolute: false);
+                $texto = "Sua solicitação de abertura de conta foi aprovada.\nAgência {$conta->agencia} · Conta {$conta->numero}\n\n".
+                    "Você já pode entrar com o e-mail e a senha do cadastro.\n{$acesso}";
+            } else {
+                $texto = "Sua solicitação de abertura de conta foi recusada.\n\n".
+                    'Motivo da decisão: '.($motivo ?: 'Entre em contato com o suporte do Fluxo Bank.');
+            }
             $email = app(EntregaEmailService::class);
             if (! $email->disponivel()) {
                 Log::warning('Notificação KYC não enviada: e-mail indisponível', ['conta_id' => $contaId]);

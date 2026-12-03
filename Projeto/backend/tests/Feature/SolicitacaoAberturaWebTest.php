@@ -6,6 +6,7 @@ use App\Models\Cliente;
 use App\Models\Conta;
 use App\Models\LogAuditoria;
 use App\Models\User;
+use App\Services\AuthService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -26,7 +27,7 @@ class SolicitacaoAberturaWebTest extends TestCase
             'email' => 'empresa@fluxo.test',
             'password' => 'senha12345',
             'password_confirmation' => 'senha12345',
-        ])->assertRedirect(route('web.login'))->assertSessionHasNoErrors();
+        ])->assertRedirect(route('web.register.received'))->assertSessionHasNoErrors();
         $pj = User::whereEmail('empresa@fluxo.test')->firstOrFail();
 
         foreach ([$pf, $pj] as $cliente) {
@@ -82,7 +83,7 @@ class SolicitacaoAberturaWebTest extends TestCase
         $this->get(route('web.dashboard'))->assertOk()->assertSee('Abertura aprovada');
     }
 
-    public function test_recusa_conclui_pedido_preserva_motivo_e_cliente_consegue_consultar_decisao(): void
+    public function test_recusa_conclui_pedido_preserva_motivo_e_bloqueia_acesso_do_cliente(): void
     {
         $cliente = $this->solicitarConta();
         $conta = $cliente->conta;
@@ -109,11 +110,13 @@ class SolicitacaoAberturaWebTest extends TestCase
             ->assertViewHas('totais', ['pendentes' => 0, 'em_atendimento' => 0, 'aprovadas' => 0, 'recusadas' => 1, 'resolvidas' => 0, 'todas' => 1]);
         $this->get(route('web.admin.requests', ['status' => 'recusadas']))->assertOk()->assertSee($cliente->email);
 
-        // A recusa bloqueia movimentações, mas permite ao titular ler o resultado.
         $this->post(route('web.logout'))->assertRedirect(route('web.login'));
-        $this->post(route('web.login.store'), ['email' => $cliente->email, 'password' => 'senha12345'])
-            ->assertRedirect(route('web.home'));
-        $this->get(route('web.dashboard'))->assertOk()->assertSee('Solicitação de abertura recusada')->assertSee($motivo);
+        $this->from(route('web.login'))->post(route('web.login.store'), ['email' => $cliente->email, 'password' => 'senha12345'])
+            ->assertRedirect(route('web.login'))->assertSessionHas('erro', AuthService::MENSAGEM_ABERTURA_PENDENTE);
+        $this->assertGuest('web');
+        $this->sessaoWeb($cliente);
+        $this->get(route('web.dashboard'))->assertRedirect(route('web.login'));
+        $this->assertGuest('web');
 
         $fisica = DB::table('audit_contas')->where('registro_id', (string) $conta->id)
             ->where('operacao', 'UPDATE')->latest('id')->first();
@@ -125,13 +128,32 @@ class SolicitacaoAberturaWebTest extends TestCase
 
     public function test_cliente_nao_pode_listar_ou_decidir_solicitacoes(): void
     {
-        $cliente = $this->solicitarConta();
+        $solicitante = $this->solicitarConta();
+        $cliente = $this->usuarioComConta();
         $this->get(route('web.admin.requests'))->assertRedirect(route('web.login'));
         $this->sessaoWeb($cliente);
         $this->get(route('web.admin.requests'))->assertForbidden();
-        $this->post(route('web.admin.accounts.approve', $cliente->conta))->assertForbidden();
-        $this->post(route('web.admin.accounts.reject', $cliente->conta), ['motivo' => 'Tentativa indevida'])->assertForbidden();
-        $this->assertSame(Conta::ABERTURA_EM_ANALISE, $cliente->conta->refresh()->status_abertura);
+        $this->post(route('web.admin.accounts.approve', $solicitante->conta))->assertForbidden();
+        $this->post(route('web.admin.accounts.reject', $solicitante->conta), ['motivo' => 'Tentativa indevida'])->assertForbidden();
+        $this->assertSame(Conta::ABERTURA_EM_ANALISE, $solicitante->conta->refresh()->status_abertura);
+    }
+
+    public function test_cadastro_publico_em_navegador_do_admin_termina_na_confirmacao_sem_sessao(): void
+    {
+        $admin = User::factory()->backoffice()->create();
+        $this->sessaoWeb($admin);
+        $this->get(route('web.register'))->assertOk()->assertSee('Enviaremos a decisão');
+        $cliente = $this->solicitarConta();
+
+        $this->assertSame(User::PERFIL_CLIENTE, $cliente->perfil);
+        $this->assertGuest('web');
+        $this->assertFalse($admin->tokens()->exists());
+        $this->get(route('web.register.received'))->assertOk()->assertSee('Solicitação recebida')
+            ->assertSee('para o e-mail informado')->assertDontSee(route('web.login'), false);
+        $this->get(route('web.admin.dashboard'))->assertRedirect(route('web.login'));
+        $this->from(route('web.login'))->post(route('web.login.store'), ['email' => $cliente->email, 'password' => 'senha12345'])
+            ->assertRedirect(route('web.login'))->assertSessionHas('erro', AuthService::MENSAGEM_ABERTURA_PENDENTE);
+        $this->assertGuest('web');
     }
 
     public function test_recusa_exige_motivo_e_aprovacao_preserva_idade_minima(): void
@@ -160,7 +182,7 @@ class SolicitacaoAberturaWebTest extends TestCase
             'password_confirmation' => 'senha12345',
             'perfil' => 'ADMIN', // O autocadastro nunca promove o titular.
         ], $dados);
-        $this->post(route('web.register.store'), $dados)->assertRedirect(route('web.login'))->assertSessionHasNoErrors();
+        $this->post(route('web.register.store'), $dados)->assertRedirect(route('web.register.received'))->assertSessionHasNoErrors();
 
         return User::whereEmail($dados['email'])->firstOrFail();
     }

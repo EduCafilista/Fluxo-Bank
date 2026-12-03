@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Cliente;
 use App\Models\Conta;
 use App\Models\User;
+use App\Services\AuthService;
+use App\Services\ContaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -117,14 +119,39 @@ class CadastroTest extends TestCase
             ->assertJsonValidationErrors(['nome', 'cpf', 'data_nascimento', 'email', 'password']);
     }
 
-    public function test_usuario_cadastrado_consegue_fazer_login(): void
+    public function test_usuario_cadastrado_so_consegue_fazer_login_depois_da_aprovacao(): void
     {
         $this->postJson("{$this->api}/cadastro", $this->dadosValidos())->assertCreated();
 
-        $this->postJson("{$this->api}/login", ['email' => 'carla@fluxo.test', 'password' => 'senha12345'])
+        $credenciais = ['email' => 'carla@fluxo.test', 'password' => 'senha12345'];
+        $this->postJson("{$this->api}/login", $credenciais)->assertForbidden()
+            ->assertJsonPath('erro', AuthService::MENSAGEM_ABERTURA_PENDENTE)->assertJsonMissingPath('token_temporario');
+        $titular = User::where('email', $credenciais['email'])->firstOrFail();
+        $this->assertFalse($titular->tokens()->exists());
+        app(ContaService::class)->aprovarAbertura($titular->conta, User::factory()->backoffice()->create());
+
+        $this->postJson("{$this->api}/login", $credenciais)
             ->assertOk()
             ->assertJsonStructure(['token', 'expira_em', 'precisa_2fa'])
             ->assertJsonPath('precisa_2fa', false);
+    }
+
+    public function test_abertura_recusada_bloqueia_login_e_tokens_de_sessoes_antigas(): void
+    {
+        $this->postJson("{$this->api}/cadastro", $this->dadosValidos())->assertCreated();
+        $titular = User::where('email', 'carla@fluxo.test')->firstOrFail();
+        $titular->update(['dois_fatores_ativo' => true]);
+        $acesso = $titular->createToken('sessao-antiga');
+        $renovacao = $titular->createToken('refresh:'.$acesso->accessToken->id, ['sessao:renovar'], now()->addDay());
+        $desafio = $titular->createToken('2fa-pendente', ['2fa:pendente'], now()->addMinutes(10));
+        app(ContaService::class)->recusarAbertura($titular->conta, 'Motivo exclusivo do e-mail.', User::factory()->backoffice()->create());
+
+        $this->postJson("{$this->api}/login", ['email' => $titular->email, 'password' => 'senha12345'])
+            ->assertForbidden()->assertJsonMissingPath('token_temporario')->assertDontSee('Motivo exclusivo do e-mail.');
+        $this->postJson("{$this->api}/token/renovar", ['refresh_token' => $renovacao->plainTextToken])->assertForbidden();
+        $this->withToken($desafio->plainTextToken)->postJson("{$this->api}/2fa/reenviar")->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($acesso->plainTextToken)->getJson("{$this->api}/eu")->assertForbidden();
     }
 
     public function test_cada_cadastro_gera_numero_de_conta_unico(): void

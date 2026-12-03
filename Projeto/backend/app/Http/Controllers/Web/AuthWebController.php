@@ -43,9 +43,9 @@ class AuthWebController extends Controller
         return redirect()->route('web.home');
     }
 
-    public function twoFactorPage(Request $request)
+    public function twoFactorPage(Request $request, AuthService $auth)
     {
-        if (! $this->usuarioComVerificacaoPendente($request)) {
+        if (! $this->usuarioComVerificacaoPendente($request, $auth)) {
             return redirect()->route('web.login');
         }
 
@@ -54,7 +54,7 @@ class AuthWebController extends Controller
 
     public function twoFactorVerify(Request $request, AuthService $servico): RedirectResponse
     {
-        $user = $this->usuarioComVerificacaoPendente($request);
+        $user = $this->usuarioComVerificacaoPendente($request, $servico);
         if (! $user) {
             return redirect()->route('web.login')->with('erro', 'Entre novamente para verificar sua conta.');
         }
@@ -65,9 +65,9 @@ class AuthWebController extends Controller
         return redirect()->route('web.home')->with('sucesso', 'Verificação concluída.');
     }
 
-    public function twoFactorResend(Request $request, Servico2FA $servico): RedirectResponse
+    public function twoFactorResend(Request $request, Servico2FA $servico, AuthService $auth): RedirectResponse
     {
-        $usuario = $this->usuarioComVerificacaoPendente($request);
+        $usuario = $this->usuarioComVerificacaoPendente($request, $auth);
         if (! $usuario) {
             return redirect()->route('web.login')->with('erro', 'Faça login novamente.');
         }
@@ -76,7 +76,7 @@ class AuthWebController extends Controller
         return redirect()->route('web.2fa')->with('sucesso', 'Um novo código foi enviado para seu e-mail.');
     }
 
-    private function usuarioComVerificacaoPendente(Request $request): ?User
+    private function usuarioComVerificacaoPendente(Request $request, AuthService $auth): ?User
     {
         $segredo = $request->session()->get('fluxo_2fa.token');
         $token = is_string($segredo) ? PersonalAccessToken::findToken($segredo) : null;
@@ -84,7 +84,8 @@ class AuthWebController extends Controller
 
         if ($usuario instanceof User && $usuario->dois_fatores_ativo
             && in_array('2fa:pendente', $token->abilities ?? [], true)
-            && $token->expires_at?->isFuture()) {
+            && $token->expires_at?->isFuture()
+            && $auth->aberturaPermiteAcesso($usuario)) {
             return $usuario->withAccessToken($token);
         }
 
@@ -98,11 +99,22 @@ class AuthWebController extends Controller
         return view('web.auth.register');
     }
 
-    public function register(CadastroWebRequest $request, CadastroService $servico): RedirectResponse
+    public function register(CadastroWebRequest $request, CadastroService $servico, AuthService $auth): RedirectResponse
     {
         $servico->cadastrarCliente($request->validated());
+        $this->encerrarSessao($request, $auth);
+        $request->session()->put('fluxo_abertura_recebida', true);
 
-        return redirect()->route('web.login')->with('sucesso', 'Solicitação de abertura enviada para análise da administração. Faça login para acompanhar a aprovação ou a recusa.');
+        return redirect()->route('web.register.received');
+    }
+
+    public function registrationReceived(Request $request)
+    {
+        if (! $request->session()->has('fluxo_abertura_recebida')) {
+            return redirect()->route('web.register');
+        }
+
+        return view('web.auth.registration-received');
     }
 
     public function recoveryPage()
@@ -145,17 +157,23 @@ class AuthWebController extends Controller
 
     public function logout(Request $request, AuthService $servico): RedirectResponse
     {
+        $this->encerrarSessao($request, $servico);
+
+        return redirect()->route('web.login')->with('sucesso', 'Sessão encerrada com segurança.');
+    }
+
+    private function encerrarSessao(Request $request, AuthService $servico): void
+    {
+        $user = $request->user('web');
         $token = PersonalAccessToken::findToken((string) $request->session()->get('fluxo_api_token', ''));
-        if ($token && $token->tokenable_id === Auth::id()) {
-            $user = Auth::user();
+        if ($user instanceof User && $token?->tokenable_type === $user->getMorphClass()
+            && (int) $token->tokenable_id === (int) $user->id) {
             $user->withAccessToken($token);
             $servico->logout($user);
         }
-        Auth::guard('web')->logout();
+        Auth::guard('web')->logoutCurrentDevice();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-
-        return redirect()->route('web.login')->with('sucesso', 'Sessão encerrada com segurança.');
     }
 
     private function iniciarSessao(Request $request, User $user, string $token): void
