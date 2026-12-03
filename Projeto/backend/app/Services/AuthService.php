@@ -22,7 +22,7 @@ class AuthService
     ) {}
 
     /**
-     * @return array{precisa_2fa:bool, token?:string, expira_em?:string, token_temporario?:string, codigo_teste?:string|null}
+     * @return array{precisa_2fa:bool, token?:string, expira_em?:string|null, token_temporario?:string, email_mascarado?:string, codigo_teste?:string|null}
      */
     public function login(string $email, string $senha, bool $comRenovacao = false): array
     {
@@ -47,7 +47,12 @@ class AuthService
         $user->forceFill(['tentativas_login' => 0, 'bloqueado_ate' => null])->save();
 
         if ($user->dois_fatores_ativo) {
-            $codigo = $this->doisFatores->gerar($user, CodigoVerificacao::FINALIDADE_LOGIN);
+            [$temporario, $codigo] = DB::transaction(function () use ($user) {
+                $temporario = $user->createToken('2fa-pendente', ['2fa:pendente'], now()->addMinutes(10));
+                $codigo = $this->doisFatores->gerar($user, CodigoVerificacao::FINALIDADE_LOGIN, $temporario->accessToken);
+
+                return [$temporario, $codigo];
+            });
 
             $this->auditoria->registrar(
                 LogAuditoria::CATEGORIA_ACESSO,
@@ -56,13 +61,12 @@ class AuthService
                 usuarioId: $user->id,
             );
 
-            $temporario = $user->createToken('2fa-pendente', ['2fa:pendente'], now()->addMinutes(10));
-
             return [
                 'precisa_2fa' => true,
                 'token_temporario' => $temporario->plainTextToken,
                 'canal' => $codigo['canal'],
                 'expira_em' => $codigo['expira_em'],
+                'email_mascarado' => $codigo['email_mascarado'],
                 'codigo_teste' => app()->environment('testing') ? $codigo['codigo'] : null,
             ];
         }
@@ -75,9 +79,7 @@ class AuthService
     public function validarSegundoFator(User $user, string $codigo, bool $comRenovacao = false): array
     {
         $this->exigirAberturaAprovada($user);
-        $this->doisFatores->validar($user, $codigo, CodigoVerificacao::FINALIDADE_LOGIN);
-
-        $user->currentAccessToken()?->delete();
+        $this->doisFatores->validar($user, $codigo, CodigoVerificacao::FINALIDADE_LOGIN, $this->tokenPendente($user));
 
         $this->auditoria->registrar(
             LogAuditoria::CATEGORIA_ACESSO,
@@ -87,6 +89,23 @@ class AuthService
         );
 
         return $this->emitirToken($user, $comRenovacao);
+    }
+
+    public function reenviarSegundoFator(User $user): array
+    {
+        $this->exigirAberturaAprovada($user);
+
+        return $this->doisFatores->gerar($user, CodigoVerificacao::FINALIDADE_LOGIN, $this->tokenPendente($user));
+    }
+
+    private function tokenPendente(User $user): PersonalAccessToken
+    {
+        $token = $user->currentAccessToken();
+        if (! $token instanceof PersonalAccessToken || ! in_array('2fa:pendente', $token->abilities ?? [], true)) {
+            throw new RegraDeNegocioException('Entre novamente para iniciar a verificação por e-mail.', 403);
+        }
+
+        return $token;
     }
 
     public function refresh(User $user): array

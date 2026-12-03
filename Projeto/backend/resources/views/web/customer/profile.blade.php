@@ -70,7 +70,7 @@
                 @csrf
                 <input type="hidden" name="ativar" value="{{ $usuario->dois_fatores_ativo ? 0 : 1 }}">
                 <div class="field"><label for="senha-2fa">Confirme sua senha atual</label><input id="senha-2fa" name="current_password" type="password" autocomplete="current-password" required></div>
-                <div><button class="btn btn-outline" type="submit" @disabled(!$usuario->dois_fatores_ativo && !$entrega2faDisponivel)>{{ $usuario->dois_fatores_ativo ? 'Desativar 2FA' : 'Enviar código para ativar 2FA' }}</button></div>
+                <div><button class="btn btn-outline" type="submit" @disabled(!$usuario->dois_fatores_ativo && !$entrega2faDisponivel)>{{ $usuario->dois_fatores_ativo ? 'Desativar 2FA' : (session('fluxo_ativacao_2fa_pendente') ? 'Reenviar código de ativação' : 'Enviar código para ativar 2FA') }}</button></div>
             </form>
             @if(session('fluxo_ativacao_2fa_pendente') && !$usuario->dois_fatores_ativo)
                 <hr class="panel-divider">

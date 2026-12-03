@@ -8,4 +8,5 @@ public class LoginResponse {
     @SerializedName("expira_em") public String expiraEm;
     @SerializedName("precisa_2fa") public boolean precisa2fa;
     @SerializedName("token_temporario") public String tokenTemporario;
+    @SerializedName("email_mascarado") public String emailMascarado;
 }

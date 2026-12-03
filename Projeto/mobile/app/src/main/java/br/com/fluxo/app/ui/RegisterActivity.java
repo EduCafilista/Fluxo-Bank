@@ -16,6 +16,7 @@ import com.google.gson.JsonObject;
 import java.util.HashMap;
 import java.util.Map;
 
+import br.com.fluxo.app.R;
 import br.com.fluxo.app.data.ApiCallback;
 import br.com.fluxo.app.data.ApiClient;
 import br.com.fluxo.app.databinding.ActivityRegisterBinding;
@@ -87,8 +88,8 @@ public class RegisterActivity extends AppCompatActivity {
                 carregando(false);
                 new MaterialAlertDialogBuilder(RegisterActivity.this)
                         .setTitle("Solicitação enviada")
-                        .setMessage("Entre com seu e-mail e senha para acompanhar a abertura. As movimentações ficam disponíveis após a aprovação.")
-                        .setPositiveButton("Voltar ao login", (d, w) -> finish())
+                        .setMessage(getString(R.string.decisao_abertura_por_email, email))
+                        .setPositiveButton("Entendi", (d, w) -> finish())
                         .setCancelable(false).show();
             }
 

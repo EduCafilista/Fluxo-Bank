@@ -6,8 +6,9 @@ info:
     API REST versionada (`/api/v1`) do backend do Fluxo (RNF30).
 
     Autenticação: `Authorization: Bearer <token>` (Laravel Sanctum, TTL 60 min — RNF10).
-    Quando o usuário tem 2FA ativo, o login devolve `token_temporario` e o token
-    definitivo só é emitido em `/2fa/validar`.
+    Quando o usuário tem 2FA ativo, o login envia um código ao e-mail cadastrado e
+    devolve o `token_temporario` daquela tentativa. O token definitivo só é emitido
+    em `/2fa/validar`.
 
     Operações financeiras aceitam `Idempotency-Key` (RNF17): o reenvio devolve a
     mesma resposta sem debitar de novo.
@@ -103,7 +104,7 @@ paths:
                 sem2fa:
                   value: {token: '1|abc...', expira_em: '2026-10-27T16:30:00Z', perfil: CLIENTE, precisa_2fa: false}
                 com2fa:
-                  value: {precisa_2fa: true, token_temporario: '2|xyz...', canal: EMAIL, expira_em: '2026-10-27T16:03:00Z'}
+                  value: {precisa_2fa: true, token_temporario: '2|xyz...', canal: EMAIL, email_mascarado: 'a***@example.com', expira_em: '2026-10-27T16:03:00Z'}
         '401': {description: Credenciais inválidas}
         '403': {description: Abertura da conta ainda sem aprovação. Consulte o e-mail do cadastro.}
         '423': {description: Conta temporariamente bloqueada por tentativas}
@@ -130,7 +131,7 @@ paths:
     post:
       tags: [Acesso]
       summary: Reenvia o código ao e-mail cadastrado durante o login
-      description: Use o token temporário recebido no login. O código anterior é substituído após o envio bem-sucedido.
+      description: Use o token temporário recebido no login. Somente o código daquela tentativa é substituído após o envio bem-sucedido.
       responses:
         '200': {description: Novo código enviado por e-mail}
         '401': {description: Token temporário expirado ou ausente}

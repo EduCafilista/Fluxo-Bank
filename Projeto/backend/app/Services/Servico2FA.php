@@ -8,6 +8,8 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class Servico2FA
 {
@@ -21,9 +23,9 @@ class Servico2FA
     }
 
     /**
-     * @return array{codigo:string, canal:string, expira_em:string}
+     * @return array{codigo:string, canal:string, expira_em:string, email_mascarado:string}
      */
-    public function gerar(User $user, string $finalidade): array
+    public function gerar(User $user, string $finalidade, ?PersonalAccessToken $token = null): array
     {
         $validade = (int) config('fluxo.dois_fatores.validade_minutos');
         $enviar = $this->entregaDisponivel();
@@ -33,35 +35,40 @@ class Servico2FA
 
         $codigo = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $hash = Hash::driver('bcrypt')->make($codigo);
-        $registro = DB::transaction(function () use ($user, $finalidade, $codigo, $hash, $validade, $enviar) {
+        return DB::transaction(function () use ($user, $finalidade, $codigo, $hash, $validade, $enviar, $token) {
             $titular = User::query()->lockForUpdate()->findOrFail($user->id);
+            $this->exigirTokenVigente($titular, $token);
             $titular->codigosVerificacao()->where('finalidade', $finalidade)
+                ->where('token_login_id', $token?->id)
                 ->whereNull('utilizado_em')->update(['utilizado_em' => now()]);
 
+            $expiraEm = now()->addMinutes($validade);
             $registro = $titular->codigosVerificacao()->create([
                 'canal' => 'EMAIL',
                 'finalidade' => $finalidade,
+                'token_login_id' => $token?->id,
                 'codigo_hash' => $hash,
-                'expira_em' => now()->addMinutes($validade),
+                'expira_em' => $token ? $expiraEm->min($token->expires_at) : $expiraEm,
                 'max_tentativas' => (int) config('fluxo.dois_fatores.max_tentativas'),
             ]);
 
             // Um envio recusado deve preservar o código anterior, se ainda estiver vigente.
             if ($enviar) {
-                $this->enviarCodigo($titular, $finalidade, $codigo, $validade);
+                $this->enviarCodigo($titular, $finalidade, $codigo);
             }
 
-            return $registro;
-        });
+            [$local, $dominio] = explode('@', $titular->email, 2);
 
-        return [
-            'codigo' => $codigo,
-            'canal' => $registro->canal,
-            'expira_em' => $registro->expira_em->toIso8601String(),
-        ];
+            return [
+                'codigo' => $codigo,
+                'canal' => $registro->canal,
+                'expira_em' => $registro->expira_em->toIso8601String(),
+                'email_mascarado' => Str::substr($local, 0, 1).'***@'.$dominio,
+            ];
+        });
     }
 
-    private function enviarCodigo(User $user, string $finalidade, string $codigo, int $validade): void
+    private function enviarCodigo(User $user, string $finalidade, string $codigo): void
     {
         $acao = $finalidade === CodigoVerificacao::FINALIDADE_ATIVACAO_2FA
             ? 'ativar a verificação em duas etapas'
@@ -69,7 +76,7 @@ class Servico2FA
 
         try {
             $this->email->enviar($user->email, 'Fluxo Bank — código de segurança',
-                "Seu código para {$acao} é {$codigo}. Ele expira em {$validade} minutos. Nunca compartilhe este código.");
+                "Seu código para {$acao} é {$codigo}. Use-o na tela que solicitou o envio. Nunca compartilhe este código.");
         } catch (\Exception $e) {
             Log::error('Falha no envio de 2FA', [
                 'user_id' => $user->id,
@@ -80,14 +87,16 @@ class Servico2FA
         }
     }
 
-    public function validar(User $user, string $codigo, string $finalidade): CodigoVerificacao
+    public function validar(User $user, string $codigo, string $finalidade, ?PersonalAccessToken $token = null): CodigoVerificacao
     {
         // A transação confirma o contador de tentativas antes de retornar o erro.
         // Lançar a exceção dentro da transação faria rollback do incremento.
-        $resultado = DB::transaction(function () use ($user, $codigo, $finalidade) {
-            User::query()->lockForUpdate()->findOrFail($user->id);
-            $registro = CodigoVerificacao::where('user_id', $user->id)
+        $resultado = DB::transaction(function () use ($user, $codigo, $finalidade, $token) {
+            $titular = User::query()->lockForUpdate()->findOrFail($user->id);
+            $this->exigirTokenVigente($titular, $token);
+            $registro = $titular->codigosVerificacao()
                 ->where('finalidade', $finalidade)
+                ->where('token_login_id', $token?->id)
                 ->whereNull('utilizado_em')
                 ->latest('id')->lockForUpdate()->first();
 
@@ -109,6 +118,7 @@ class Servico2FA
                 ];
             }
             $registro->update(['utilizado_em' => now()]);
+            $token?->delete();
             return ['registro' => $registro];
         });
 
@@ -116,5 +126,13 @@ class Servico2FA
             throw new RegraDeNegocioException($resultado['erro'], $resultado['status']);
         }
         return $resultado['registro'];
+    }
+
+    private function exigirTokenVigente(User $titular, ?PersonalAccessToken $token): void
+    {
+        if ($token && (! $titular->dois_fatores_ativo || ! $token->expires_at?->isFuture()
+            || ! $titular->tokens()->whereKey($token->id)->exists())) {
+            throw new RegraDeNegocioException('A verificação expirou. Entre novamente para receber outro código.', 403);
+        }
     }
 }
