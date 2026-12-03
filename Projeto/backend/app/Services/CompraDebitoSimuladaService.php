@@ -46,7 +46,7 @@ class CompraDebitoSimuladaService
             if ($cartaoAtual->modalidade !== Cartao::MODALIDADE_DEBITO || ! $cartaoAtual->ativo()) {
                 throw new RegraDeNegocioException('Cartão de débito inexistente ou inativo.');
             }
-            if ($cartaoAtual->validade && $cartaoAtual->validade->endOfMonth()->isPast()) {
+            if ($cartaoAtual->expirado()) {
                 throw new RegraDeNegocioException('Cartão vencido.');
             }
             if (! $conta->podeDebitar()) {

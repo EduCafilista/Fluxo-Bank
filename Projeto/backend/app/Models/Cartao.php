@@ -67,4 +67,13 @@ class Cartao extends Model
     {
         return $this->status === self::STATUS_ATIVO;
     }
+
+    public function expirado(): bool
+    {
+        $expiraEm = $this->virtual?->expira_em;
+
+        return $expiraEm !== null
+            ? $expiraEm->isPast()
+            : ($this->validade?->copy()->endOfMonth()->isPast() ?? false);
+    }
 }

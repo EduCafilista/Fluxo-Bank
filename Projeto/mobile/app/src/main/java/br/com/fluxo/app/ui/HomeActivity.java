@@ -42,6 +42,7 @@ public class HomeActivity extends AppCompatActivity {
         b.tileLimites.setOnClickListener(v -> abrir(SegurancaActivity.class));
         b.tvVerTudo.setOnClickListener(v -> abrir(ExtratoActivity.class));
         b.btnAssinaturas.setOnClickListener(v -> abrir(AssinaturasActivity.class));
+        b.btnAbertura.setOnClickListener(v -> abrir(SolicitacoesActivity.class));
     }
 
     @Override
@@ -74,6 +75,14 @@ public class HomeActivity extends AppCompatActivity {
                             + "Conta " + r.conta.numero;
                     if (r.conta.bloqueada) t += " · BLOQUEADA";
                     b.tvConta.setText(t);
+                    boolean emAnalise = "EM_ANALISE".equals(r.conta.statusAbertura) || "PENDENTE".equals(r.conta.statusAbertura);
+                    boolean recusada = "RECUSADA".equals(r.conta.statusAbertura);
+                    b.btnAbertura.setVisibility(emAnalise || recusada ? View.VISIBLE : View.GONE);
+                    if (emAnalise || recusada) {
+                        b.btnAbertura.setText("Abertura da conta · " + r.conta.aberturaDescricao());
+                    }
+                    b.tileTransferir.setEnabled(!emAnalise && !recusada);
+                    b.tileReceber.setEnabled(!emAnalise && !recusada);
                 }
             }
 

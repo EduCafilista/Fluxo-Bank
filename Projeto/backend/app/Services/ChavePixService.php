@@ -4,11 +4,52 @@ namespace App\Services;
 
 use App\Exceptions\RegraDeNegocioException;
 use App\Models\ChavePix;
+use App\Models\Cliente;
 use App\Models\Conta;
+use App\Rules\Cnpj;
+use App\Rules\Cpf;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class ChavePixService
 {
+    public function tiposDaConta(Conta $conta): array
+    {
+        $tipos = [ChavePix::TIPO_ALEATORIA, ChavePix::TIPO_EMAIL, ChavePix::TIPO_TELEFONE];
+        $documento = match ($conta->cliente?->tipo_cliente) {
+            Cliente::TIPO_PF => ChavePix::TIPO_CPF,
+            Cliente::TIPO_PJ => ChavePix::TIPO_CNPJ,
+            default => null,
+        };
+        if ($documento !== null) {
+            $tipos[] = $documento;
+        }
+
+        return $tipos;
+    }
+
+    public function ativasDaConta(Conta $conta): Collection
+    {
+        return $conta->chavesPix()->where('status', ChavePix::STATUS_ATIVA)->get()
+            ->filter(fn (ChavePix $chave) => $this->utilizavel($chave, $conta));
+    }
+
+    public function utilizavel(ChavePix $chave, Conta $conta): bool
+    {
+        if ($chave->status !== ChavePix::STATUS_ATIVA) {
+            return false;
+        }
+
+        return match ($chave->tipo_chave) {
+            ChavePix::TIPO_TELEFONE => $this->telefone($chave->valor_chave) !== null,
+            ChavePix::TIPO_EMAIL => filter_var($chave->valor_chave, FILTER_VALIDATE_EMAIL) !== false,
+            default => $this->documentoConfere($conta, $chave->tipo_chave, $chave->valor_chave),
+        };
+    }
+
     public function cadastrar(Conta $conta, string $tipo, string $valor): ChavePix
     {
         $tipo = mb_strtoupper($tipo);
@@ -17,39 +58,39 @@ class ChavePixService
             throw new RegraDeNegocioException('Tipo de chave inválido. Use CPF, CNPJ, EMAIL, TELEFONE ou ALEATORIA.');
         }
 
-        $valor = $this->normalizar($tipo, $valor);
+        try {
+            return DB::transaction(function () use ($conta, $tipo, $valor) {
+                $conta = Conta::query()->lockForUpdate()->findOrFail($conta->id);
+                if (! $conta->podeDebitar()) {
+                    throw new RegraDeNegocioException('A conta precisa estar aprovada, ativa e desbloqueada para cadastrar chaves Pix.', 403);
+                }
+                $valor = $this->validarValor($conta, $tipo, trim($valor));
 
-        if ($valor === '') {
-            throw new RegraDeNegocioException('Valor da chave não pode ser vazio.');
-        }
+                $candidatas = $tipo === ChavePix::TIPO_TELEFONE ? $this->variantesTelefone($valor) : [$valor];
+                if (ChavePix::whereIn('valor_chave', $candidatas)->exists()) {
+                    throw new RegraDeNegocioException('Esta chave Pix já está registrada.', 409);
+                }
 
-        if (ChavePix::where('valor_chave', $valor)->exists()) {
+                if ($conta->chavesPix()->where('status', ChavePix::STATUS_ATIVA)->count() >= 5) {
+                    throw new RegraDeNegocioException('Cada conta pode ter no máximo 5 chaves Pix ativas.');
+                }
+
+                $chave = $conta->chavesPix()->create([
+                    'tipo_chave' => $tipo,
+                    'valor_chave' => $valor,
+                    'status' => ChavePix::STATUS_ATIVA,
+                    'registrado_em' => now(),
+                ]);
+
+                app(AuditoriaService::class)->registrar(
+                    'MOVIMENTACAO', 'CHAVE_PIX_CRIADA', ['tipo' => $tipo], 'chaves_pix', (string) $chave->id,
+                );
+
+                return $chave;
+            });
+        } catch (UniqueConstraintViolationException) {
             throw new RegraDeNegocioException('Esta chave Pix já está registrada.', 409);
         }
-
-        $limite = 5;
-
-        if ($conta->chavesPix()->where('status', ChavePix::STATUS_ATIVA)->count() >= $limite) {
-            throw new RegraDeNegocioException("Cada conta pode ter no máximo {$limite} chaves Pix ativas.");
-        }
-
-        $chave = ChavePix::create([
-            'conta_id' => $conta->id,
-            'tipo_chave' => $tipo,
-            'valor_chave' => $valor,
-            'status' => ChavePix::STATUS_ATIVA,
-            'registrado_em' => now(),
-        ]);
-
-        app(AuditoriaService::class)->registrar(
-            'MOVIMENTACAO',
-            'CHAVE_PIX_CRIADA',
-            ['tipo' => $tipo],
-            'chaves_pix',
-            (string) $chave->id,
-        );
-
-        return $chave;
     }
 
     public function revogar(ChavePix $chave): ChavePix
@@ -75,31 +116,94 @@ class ChavePixService
     {
         $entrada = trim($valor);
         $candidatas = [$entrada, mb_strtolower($entrada)];
-        $digitos = preg_replace('/\D/', '', $entrada);
-        if (in_array(strlen($digitos), [11, 14], true)
-            || preg_match('/^\+?[0-9\s()\-]{10,20}$/', $entrada)) {
-            $candidatas[] = $digitos;
-        }
-        $chave = ChavePix::whereIn('valor_chave', array_unique($candidatas))
-            ->where('status', ChavePix::STATUS_ATIVA)->first();
-
-        if (! $chave) {
-            throw new RegraDeNegocioException('Chave Pix não encontrada ou inativa.', 404);
+        $telefone = $this->telefone($entrada);
+        $apenasTelefone = str_starts_with($entrada, '+') && $telefone !== null;
+        if (preg_match('/\A[0-9.\/\-]+\z/', $entrada)) {
+            $candidatas[] = preg_replace('/\D/', '', $entrada);
         }
 
-        return $chave;
+        $chaves = ChavePix::query()->with('conta.cliente')
+            ->where('status', ChavePix::STATUS_ATIVA)
+            ->where(function ($query) use ($candidatas, $telefone, $apenasTelefone) {
+                if (! $apenasTelefone) {
+                    $query->whereIn('valor_chave', $candidatas);
+                }
+                if ($telefone !== null) {
+                    $query->orWhere(fn ($q) => $q->where('tipo_chave', ChavePix::TIPO_TELEFONE)
+                        ->whereIn('valor_chave', $this->variantesTelefone($telefone)));
+                }
+            })->get()->filter(fn (ChavePix $chave) => $this->utilizavel($chave, $chave->conta));
+
+        if ($chaves->count() > 1) {
+            throw new RegraDeNegocioException('Esta chave é ambígua. Use o telefone com +55 ou outra chave informada pelo titular.', 409);
+        }
+
+        return $chaves->first() ?? throw new RegraDeNegocioException('Chave Pix não encontrada ou inativa.', 404);
     }
 
-    private function normalizar(string $tipo, string $valor): string
+    private function validarValor(Conta $conta, string $tipo, string $valor): string
     {
-        $valor = trim($valor);
+        if ($tipo === ChavePix::TIPO_ALEATORIA) {
+            return (string) Str::uuid();
+        }
 
+        if (in_array($tipo, [ChavePix::TIPO_CPF, ChavePix::TIPO_CNPJ], true)) {
+            $regra = $tipo === ChavePix::TIPO_CPF ? new Cpf : new Cnpj;
+            $documento = preg_replace('/\D/', '', $valor);
+            if (! preg_match('/\A[0-9.\/\-]+\z/', $valor)
+                || Validator::make(['documento' => $documento], ['documento' => ['required', $regra]])->fails()) {
+                throw new RegraDeNegocioException("Informe um {$tipo} válido.");
+            }
+            if (! $this->documentoConfere($conta, $tipo, $documento)) {
+                throw new RegraDeNegocioException("Use o {$tipo} cadastrado para o titular desta conta.");
+            }
+
+            return $documento;
+        }
+
+        if ($tipo === ChavePix::TIPO_EMAIL) {
+            $email = mb_strtolower($valor);
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new RegraDeNegocioException('Informe um e-mail válido.');
+            }
+            if ($email !== mb_strtolower((string) $conta->user?->email)) {
+                throw new RegraDeNegocioException('Use o e-mail cadastrado para o titular desta conta.');
+            }
+
+            return $email;
+        }
+
+        return $this->telefone($valor)
+            ?? throw new RegraDeNegocioException('Informe um celular brasileiro válido com DDD, por exemplo (34) 99999-1234.');
+    }
+
+    private function documentoConfere(Conta $conta, string $tipo, string $valor): bool
+    {
         return match ($tipo) {
-            ChavePix::TIPO_CPF, ChavePix::TIPO_CNPJ => preg_replace('/\D/', '', $valor),
-            ChavePix::TIPO_EMAIL => mb_strtolower($valor),
-            ChavePix::TIPO_TELEFONE => preg_replace('/\D/', '', $valor),
-            ChavePix::TIPO_ALEATORIA => $valor !== '' ? $valor : (string) Str::uuid(),
-            default => $valor,
+            ChavePix::TIPO_CPF => $conta->cliente?->ehPessoaFisica() === true && $conta->cliente->cpf === $valor,
+            ChavePix::TIPO_CNPJ => $conta->cliente?->tipo_cliente === Cliente::TIPO_PJ && $conta->cliente->cnpj === $valor,
+            default => true,
         };
+    }
+
+    private function telefone(string $valor): ?string
+    {
+        if (! preg_match('/\A\+?[0-9() .-]+\z/', $valor)) {
+            return null;
+        }
+        $digitos = preg_replace('/\D/', '', $valor);
+        if (strlen($digitos) === 13 && str_starts_with($digitos, '55')) {
+            $digitos = substr($digitos, 2);
+        } elseif (str_starts_with($valor, '+')) {
+            return null;
+        }
+
+        return preg_match('/\A(?:[14689][1-9]|2[12478]|3[1-578]|5[1345]|7[134579])9[0-9]{8}\z/', $digitos)
+            ? '+55'.$digitos : null;
+    }
+
+    private function variantesTelefone(string $telefone): array
+    {
+        return [$telefone, substr($telefone, 1), substr($telefone, 3)];
     }
 }

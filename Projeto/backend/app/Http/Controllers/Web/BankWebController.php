@@ -11,6 +11,7 @@ use App\Models\Item;
 use App\Models\Plano;
 use App\Models\Transacao;
 use App\Notifications\AgendamentoExecutado;
+use App\Services\ChavePixService;
 use App\Services\ContaService;
 use App\Services\LimitePixService;
 use App\Services\RelatorioService;
@@ -99,13 +100,15 @@ class BankWebController extends Controller
         ]);
     }
 
-    public function chaves(Request $request)
+    public function chaves(Request $request, ChavePixService $servico)
     {
         $conta = $this->conta($request);
 
         return view('web.customer.keys', [
             'conta' => $conta,
             'chaves' => $conta->chavesPix()->latest('id')->get(),
+            'tipos' => $servico->tiposDaConta($conta),
+            'idsAtivos' => $servico->ativasDaConta($conta)->pluck('id')->all(),
         ]);
     }
 
@@ -121,11 +124,11 @@ class BankWebController extends Controller
     {
         $conta = $this->conta($request);
 
-        $cartoes = $conta->cartoes()->with(['fisico', 'virtual'])->latest('id')->get();
+        $cartoes = $conta->cartoes()->with(['fisico.cartaoVirtual', 'virtual'])->latest('id')->get();
         $cartoesSimulacao = $conta->podeDebitar()
             ? $cartoes->filter(fn (Cartao $cartao) => $cartao->modalidade === Cartao::MODALIDADE_DEBITO
                 && $cartao->ativo()
-                && ! $cartao->validade?->copy()->endOfMonth()->isPast())
+                && ! $cartao->expirado())
             : collect();
 
         return view('web.customer.cards', compact('cartoes', 'cartoesSimulacao'));

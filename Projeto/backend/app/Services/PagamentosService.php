@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Exceptions\RegraDeNegocioException;
 use App\Exceptions\SaldoInsuficienteException;
-use App\Models\ChavePix;
 use App\Models\CobrancaPix;
 use App\Models\Conta;
 use App\Models\Lancamento;
@@ -19,6 +18,7 @@ class PagamentosService
     public function __construct(
         private LancamentoService $lancamentos,
         private TransferenciaService $transferencias,
+        private ChavePixService $chaves,
     ) {}
 
     public function pagarBoleto(Conta $conta, string $linhaDigitavel, int $valorCentavos, ?string $chaveIdempotencia = null): Transacao
@@ -89,7 +89,7 @@ class PagamentosService
             throw new RegraDeNegocioException('Sua conta precisa estar ativa e aprovada para emitir cobranças.', 403);
         }
 
-        $chave = $conta->chavesPix()->where('status', ChavePix::STATUS_ATIVA)->first();
+        $chave = $this->chaves->ativasDaConta($conta)->first();
 
         if (! $chave && $conta->cliente?->ehPessoaFisica() && $conta->cliente?->cpf) {
             $valor = $conta->cliente->cpf;

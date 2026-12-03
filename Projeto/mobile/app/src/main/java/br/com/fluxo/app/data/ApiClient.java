@@ -43,11 +43,11 @@ public final class ApiClient {
             };
 
             // Timeouts longos: o plano gratuito do Render "dorme" e a 1ª chamada demora.
-            // Em modo debug, mostra no Logcat (tag "okhttp.OkHttpClient") as respostas da API, sem o token.
+            // O corpo da autenticação contém senhas, códigos e tokens. Registra só método e status.
             boolean debug = (context.getApplicationInfo().flags
                     & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
             HttpLoggingInterceptor log = new HttpLoggingInterceptor();
-            log.setLevel(debug ? HttpLoggingInterceptor.Level.BODY : HttpLoggingInterceptor.Level.NONE);
+            log.setLevel(debug ? HttpLoggingInterceptor.Level.BASIC : HttpLoggingInterceptor.Level.NONE);
             log.redactHeader("Authorization");
 
             OkHttpClient http = new OkHttpClient.Builder()

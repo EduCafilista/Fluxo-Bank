@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ChavePix;
 use App\Models\LimitePix;
+use App\Services\RecuperacaoSenhaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -19,12 +20,12 @@ class PixTest extends TestCase
 
     public function test_cadastra_chave_pix_e_recusa_duplicada(): void
     {
-        $user = $this->usuarioComConta();
+        $user = $this->usuarioComConta(['email' => 'pix@fluxo.test']);
         $h = $this->autenticarSem2fa($user);
 
         $this->withHeaders($h)->postJson("{$this->api}/chaves-pix", [
             'tipo_chave' => 'EMAIL',
-            'valor_chave' => 'pix@fluxo.test',
+            'valor_chave' => 'PIX@fluxo.test',
         ])->assertCreated()->assertJsonPath('chave.tipo', 'EMAIL');
 
         $this->assertDatabaseHas('chaves_pix', ['valor_chave' => 'pix@fluxo.test', 'status' => 'ATIVA']);
@@ -38,6 +39,7 @@ class PixTest extends TestCase
     public function test_chave_cpf_e_normalizada_para_digitos(): void
     {
         $user = $this->usuarioComConta();
+        $user->cliente->update(['cpf' => '52998224725']);
 
         $this->withHeaders($this->autenticarSem2fa($user))->postJson("{$this->api}/chaves-pix", [
             'tipo_chave' => 'CPF',
@@ -45,6 +47,56 @@ class PixTest extends TestCase
         ])->assertCreated();
 
         $this->assertDatabaseHas('chaves_pix', ['valor_chave' => '52998224725']);
+    }
+
+    public function test_documento_pix_deve_ser_valido_e_pertencer_ao_titular_na_api_e_na_web(): void
+    {
+        $user = $this->usuarioComConta();
+        $user->cliente->update(['cpf' => '52998224725']);
+        $headers = $this->autenticarSem2fa($user);
+
+        foreach (['11111111111', '11144477735', 'abc52998224725'] as $cpf) {
+            $this->withHeaders($headers)->postJson("{$this->api}/chaves-pix", [
+                'tipo_chave' => 'CPF', 'valor_chave' => $cpf,
+            ])->assertStatus(422);
+        }
+
+        $this->actingAs($user, 'web')->withSession([
+            'fluxo_api_token' => $user->createToken('web-teste')->plainTextToken,
+            'fluxo_ultima_atividade' => now()->timestamp,
+        ]);
+        $this->from(route('web.pix.keys'))->post(route('web.pix.keys.store'), [
+            'tipo_chave' => 'CPF', 'valor_chave' => '111.444.777-35',
+        ])->assertRedirect(route('web.pix.keys'))->assertSessionHas('erro', 'Use o CPF cadastrado para o titular desta conta.');
+        $this->assertDatabaseCount('chaves_pix', 0);
+    }
+
+    public function test_pix_normaliza_celular_e_gera_chave_aleatoria_no_servidor(): void
+    {
+        $user = $this->usuarioComConta();
+        $this->withHeaders($this->autenticarSem2fa($user));
+        $this->postJson("{$this->api}/chaves-pix", ['tipo_chave' => 'TELEFONE', 'valor_chave' => '(34) 99999-1234'])
+            ->assertCreated()->assertJsonPath('chave.valor', '+5534999991234');
+        $this->postJson("{$this->api}/chaves-pix", ['tipo_chave' => 'TELEFONE', 'valor_chave' => '+55 (34) 99999-1234'])
+            ->assertStatus(409);
+        $this->postJson("{$this->api}/chaves-pix", ['tipo_chave' => 'TELEFONE', 'valor_chave' => '349900'])
+            ->assertStatus(422);
+        $this->postJson("{$this->api}/chaves-pix", ['tipo_chave' => 'EMAIL', 'valor_chave' => 'outro@fluxo.test'])
+            ->assertStatus(422);
+        $this->postJson("{$this->api}/chaves-pix", ['tipo_chave' => 'ALEATORIA', 'valor_chave' => 'texto livre'])
+            ->assertCreated()->assertJsonPath('chave.valor', fn (string $valor) => \Illuminate\Support\Str::isUuid($valor));
+        $this->assertSame($user->conta->id, app(RecuperacaoSenhaService::class)->localizarContaPorIdentificador('(34) 99999-1234')?->id);
+    }
+
+    public function test_cpf_legado_de_outro_titular_nao_recebe_pix_nem_aumenta_limite(): void
+    {
+        $outro = $this->usuarioComConta();
+        $outro->conta->chavesPix()->create(['tipo_chave' => 'CPF', 'valor_chave' => '52998224725', 'status' => 'ATIVA']);
+        $this->withHeaders($this->autenticarSem2fa($outro))
+            ->getJson("{$this->api}/chaves-pix")->assertJsonPath('chaves.0.utilizavel', false);
+        $this->getJson("{$this->api}/pix/limites")->assertJsonPath('tem_chave_pix_ativa', false);
+        $this->postJson("{$this->api}/transferencias", ['chave_pix' => '529.982.247-25', 'valor_centavos' => 100])
+            ->assertNotFound();
     }
 
     public function test_transferencia_por_chave_pix(): void

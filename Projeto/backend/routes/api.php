@@ -51,8 +51,11 @@ Route::prefix('senha/recuperacao')->middleware('throttle:10,1')->group(function 
 });
 
 Route::post('/2fa/validar', [AuthController::class, 'validarDoisFatores'])
-    ->middleware(['auth:sanctum', ContextoAuditoria::class, 'throttle:10,1'])
+    ->middleware(['auth:sanctum', ContextoAuditoria::class, 'throttle:10,1,api-2fa-validar:'])
     ->name('2fa.validar');
+Route::post('/2fa/reenviar', [AuthController::class, 'reenviarDoisFatores'])
+    ->middleware(['auth:sanctum', ContextoAuditoria::class, 'throttle:3,5,api-2fa-reenviar:'])
+    ->name('2fa.reenviar');
 
 Route::middleware(['auth:sanctum', '2fa.concluido', ContextoAuditoria::class, 'idempotencia'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -60,10 +63,10 @@ Route::middleware(['auth:sanctum', '2fa.concluido', ContextoAuditoria::class, 'i
     Route::post('/refresh', [AuthController::class, 'refresh'])->name('refresh');
     Route::get('/eu', [AuthController::class, 'eu'])->name('eu');
 
-    Route::post('/2fa/desafio', [AuthController::class, 'novoDesafio'])->name('2fa.desafio');
-    Route::post('/2fa/ativar', [AuthController::class, 'ativarDoisFatores'])->middleware('throttle:5,5')->name('2fa.ativar');
-    Route::post('/2fa/confirmar-ativacao', [AuthController::class, 'confirmarAtivacaoDoisFatores'])->middleware('throttle:5,5')->name('2fa.confirmar-ativacao');
-    Route::post('/2fa/desativar', [AuthController::class, 'desativarDoisFatores'])->middleware('throttle:5,5')->name('2fa.desativar');
+    Route::post('/2fa/desafio', [AuthController::class, 'novoDesafio'])->middleware('throttle:3,5,api-2fa-desafio:')->name('2fa.desafio');
+    Route::post('/2fa/ativar', [AuthController::class, 'ativarDoisFatores'])->middleware('throttle:5,5,api-2fa-ativar:')->name('2fa.ativar');
+    Route::post('/2fa/confirmar-ativacao', [AuthController::class, 'confirmarAtivacaoDoisFatores'])->middleware('throttle:5,5,api-2fa-confirmar:')->name('2fa.confirmar-ativacao');
+    Route::post('/2fa/desativar', [AuthController::class, 'desativarDoisFatores'])->middleware('throttle:5,5,api-2fa-desativar:')->name('2fa.desativar');
 
     Route::get('/conta', [ContaController::class, 'show'])->name('conta.show');
     Route::get('/conta/extrato', [ContaController::class, 'extrato'])->name('conta.extrato');
@@ -97,6 +100,10 @@ Route::middleware(['auth:sanctum', '2fa.concluido', ContextoAuditoria::class, 'i
     Route::post('/cartoes/{cartao}/compras-simuladas', CompraDebitoSimuladaController::class)->name('cartoes.compras-simuladas');
     Route::get('/cartoes', [CartaoController::class, 'index'])->name('cartoes.index');
     Route::post('/cartoes', [CartaoController::class, 'store'])->name('cartoes.store');
+    Route::get('/cartoes/{cartao}', [CartaoController::class, 'show'])->name('cartoes.show');
+    Route::get('/cartoes/{cartao}/compras', [CartaoController::class, 'compras'])->name('cartoes.compras.index');
+    Route::post('/cartoes/{cartao}/compras/{compra}/contestar', [CartaoController::class, 'contestarCompra'])
+        ->whereNumber('compra')->name('cartoes.compras.contestar');
     Route::post('/cartoes/{cartao}/virtual', [CartaoController::class, 'gerarVirtual'])->name('cartoes.virtual');
     Route::patch('/cartoes/{cartao}/bloqueio', [CartaoController::class, 'bloqueio'])->name('cartoes.bloqueio');
     Route::patch('/cartoes/{cartao}/limite', [CartaoController::class, 'limite'])->name('cartoes.limite');

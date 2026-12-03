@@ -54,12 +54,18 @@ public class LoginActivity extends AppCompatActivity {
                 carregando(false);
                 if (r == null) { Ui.erro(b.tvErro, "Resposta vazia do servidor. Tente novamente."); return; }
                 if (r.precisa2fa) {
+                    if (r.tokenTemporario == null || r.tokenTemporario.isEmpty()) {
+                        Ui.erro(b.tvErro, "Não foi possível iniciar a verificação por e-mail. Tente entrar novamente.");
+                        return;
+                    }
                     session.saveTempToken(r.tokenTemporario);
-                    Intent i = new Intent(LoginActivity.this, TwoFactorActivity.class);
-                    i.putExtra(TwoFactorActivity.EXTRA_CANAL, r.canal);
-                    i.putExtra(TwoFactorActivity.EXTRA_CODIGO_TESTE, r.codigoTeste);
-                    startActivity(i);
+                    b.etSenha.setText("");
+                    startActivity(new Intent(LoginActivity.this, TwoFactorActivity.class));
                 } else {
+                    if (r.token == null || r.token.isEmpty()) {
+                        Ui.erro(b.tvErro, "Sessão não iniciada. Tente novamente.");
+                        return;
+                    }
                     session.saveToken(r.token);
                     irParaHome();
                 }

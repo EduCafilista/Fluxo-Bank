@@ -35,11 +35,13 @@
         <activity android:name=".ui.ChavesPixActivity" android:exported="false" />
         <activity android:name=".ui.CartoesActivity" android:exported="false" />
         <activity android:name=".ui.CartaoDetalheActivity" android:exported="false" />
+        <activity android:name=".ui.ComprasCartaoActivity" android:exported="false" />
         <activity android:name=".ui.SegurancaActivity" android:exported="false" />
         <activity android:name=".ui.AssinaturasActivity" android:exported="false" />
         <activity android:name=".ui.PerfilActivity" android:exported="false" />
         <activity android:name=".ui.PagarQrActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.DadosPessoaisActivity" android:exported="false" />
+        <activity android:name=".ui.SolicitacoesActivity" android:exported="false" />
         <activity android:name=".ui.AvisoViagemActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <!-- Tela do leitor de QR (biblioteca) em retrato/automático, não só paisagem -->
         <activity android:name="com.journeyapps.barcodescanner.CaptureActivity"

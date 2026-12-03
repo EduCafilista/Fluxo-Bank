@@ -122,6 +122,28 @@ class SegurancaDoisFatoresTest extends TestCase
         $this->assertFalse($user->codigosVerificacao()->exists());
     }
 
+    public function test_app_reenvia_codigo_somente_com_token_pendente_e_valida_o_email_mais_recente(): void
+    {
+        $this->configurarEmail();
+        $user = $this->usuarioComConta(['dois_fatores_ativo' => true]);
+        $login = $this->postJson("{$this->api}/login", ['email' => $user->email, 'password' => 'senha123'])
+            ->assertOk()->assertJsonPath('precisa_2fa', true);
+        $anterior = $user->codigosVerificacao()->firstOrFail();
+
+        $this->withToken($login->json('token_temporario'))->postJson("{$this->api}/2fa/reenviar")
+            ->assertOk()->assertJsonMissingPath('codigo_teste')->assertJsonStructure(['expira_em']);
+        $this->assertNotNull($anterior->refresh()->utilizado_em);
+
+        Http::assertSentCount(2);
+        $mensagem = Http::recorded()->last()[0];
+        $this->assertSame([$user->email], $mensagem['to']);
+        $this->assertSame(1, preg_match('/\b([0-9]{6})\b/', $mensagem['text'], $codigo));
+
+        $sessao = $this->postJson("{$this->api}/2fa/validar", ['codigo' => $codigo[1]])->assertOk()->json('token');
+        $this->app['auth']->forgetGuards();
+        $this->withToken($sessao)->postJson("{$this->api}/2fa/reenviar")->assertForbidden();
+    }
+
     public function test_codigo_nao_pode_ser_reutilizado_e_nao_e_sha256_reversivel(): void
     {
         $this->configurarEmail();

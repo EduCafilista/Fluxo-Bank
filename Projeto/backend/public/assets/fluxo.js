@@ -48,5 +48,24 @@ for (const form of document.querySelectorAll('[data-registration]')) {
   tipo.addEventListener('change', atualizarCadastro);
   atualizarCadastro();
 }
-for(const sel of document.querySelectorAll('[data-key-type]')){sel.addEventListener('change',()=>{const input=$('[data-key-value]');if(!input)return;input.disabled=sel.value==='ALEATORIA';input.required=sel.value!=='ALEATORIA';input.placeholder=sel.value==='ALEATORIA'?'Gerada automaticamente':{CPF:'Somente números',CNPJ:'Somente números',EMAIL:'nome@exemplo.com',TELEFONE:'+55 34 99999-9999'}[sel.value]||'Informe sua chave';if(input.disabled)input.value=''})}
+for (const sel of document.querySelectorAll('[data-key-type]')) {
+    const input = sel.form?.querySelector('[data-key-value]');
+    if (!input) continue;
+    const sincronizarChave = () => {
+        input.disabled = sel.value === 'ALEATORIA';
+        input.required = !input.disabled;
+        input.type = { EMAIL: 'email', TELEFONE: 'tel' }[sel.value] || 'text';
+        input.inputMode = { CPF: 'numeric', CNPJ: 'numeric', TELEFONE: 'tel', EMAIL: 'email' }[sel.value] || 'text';
+        input.placeholder = {
+            ALEATORIA: 'Gerada automaticamente',
+            CPF: 'CPF do titular',
+            CNPJ: 'CNPJ do titular',
+            EMAIL: 'E-mail do cadastro',
+            TELEFONE: '(34) 99999-1234'
+        }[sel.value] || '';
+        if (input.disabled) input.value = '';
+    };
+    sel.addEventListener('change', sincronizarChave);
+    sincronizarChave();
+}
 })();

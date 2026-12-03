@@ -16,25 +16,13 @@
 
         <TextView android:id="@+id/tvTitulo" style="@style/Fluxo.Title"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:text="Detalhes do Cartão" />
-        <TextView android:id="@+id/tvSubtitulo" style="@style/Fluxo.Subtitle"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:text="Controle completo do seu cartão" />
+            android:layout_marginTop="8dp" android:text="Detalhes do cartão" />
         <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp">
             <include android:id="@+id/cartao" layout="@layout/item_cartao" />
         </FrameLayout>
-        <LinearLayout android:id="@+id/layoutLimite" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:layout_marginTop="6dp" android:visibility="gone">
-            <TextView style="@style/Fluxo.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Limite disponível" />
-            <TextView android:id="@+id/tvLimite" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="4dp" android:textColor="@color/fluxo_text" android:textSize="17sp"
-                android:textStyle="bold" tools:text="R$ 3.850,00 de R$ 5.000,00" />
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/indLimite" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="10dp" android:max="1000" app:trackThickness="8dp"
-                app:trackCornerRadius="4dp" app:indicatorColor="@color/fluxo_primary" app:trackColor="@color/fluxo_track" />
-        </LinearLayout>
+        <LinearLayout android:id="@+id/containerDados" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical"
+            android:layout_marginTop="12dp" />
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"

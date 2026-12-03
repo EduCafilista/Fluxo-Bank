@@ -40,25 +40,13 @@
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                     android:orientation="vertical">
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="Autenticação em dois fatores" android:textColor="@color/fluxo_text" android:textSize="15sp" />
+                    android:text="Verificação em duas etapas" android:textColor="@color/fluxo_text" android:textSize="15sp" />
+                <TextView android:id="@+id/tvEstado2fa" style="@style/Fluxo.Caption"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp" android:text="Carregando…" />
                 </LinearLayout>
-                <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/sw2fa"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.card.MaterialCardView style="@style/Fluxo.Card"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:gravity="center_vertical"
-                android:paddingStart="18dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:minHeight="58dp">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                    android:orientation="vertical">
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="Dispositivos confiáveis" android:textColor="@color/fluxo_text" android:textSize="15sp" />
-                </LinearLayout>
-                <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/swDispositivos"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/sw2fa" android:contentDescription="Verificação em duas etapas"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:enabled="false" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -139,6 +127,9 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAjustarLimites" style="@style/Fluxo.Button.Outline" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="16dp" android:text="Ajustar limites Pix" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnEncerrar"
+            style="@style/Fluxo.Button.Outline" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="Solicitar encerramento da conta" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

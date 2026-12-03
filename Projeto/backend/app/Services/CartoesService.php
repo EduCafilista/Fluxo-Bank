@@ -60,26 +60,32 @@ class CartoesService
 
     public function gerarVirtual(Cartao $cartaoFisico): Cartao
     {
-        $cartaoFisico->loadMissing('fisico', 'conta');
-
-        if (! $cartaoFisico->ativo()) {
-            throw new RegraDeNegocioException('O cartão físico precisa estar ativo para gerar o virtual.');
-        }
-
-        if (! $cartaoFisico->fisico) {
-            throw new RegraDeNegocioException('Este cartão não possui instância física.');
-        }
-
-        if ($cartaoFisico->fisico->cartaoVirtual()->exists() || $cartaoFisico->virtual()->exists()) {
-            throw new RegraDeNegocioException('Este cartão já possui um cartão virtual.', 409);
-        }
-
         return DB::transaction(function () use ($cartaoFisico) {
+            $conta = Conta::query()->lockForUpdate()->findOrFail($cartaoFisico->conta_id);
+            $cartaoFisico = $conta->cartoes()->with(['fisico', 'virtual'])->lockForUpdate()->findOrFail($cartaoFisico->id);
+
+            if (! $conta->podeDebitar()) {
+                throw new RegraDeNegocioException('A conta precisa estar aprovada, ativa e desbloqueada para gerar cartão virtual.', 403);
+            }
+            if (! $cartaoFisico->ativo()) {
+                throw new RegraDeNegocioException('O cartão físico precisa estar ativo para gerar o virtual.');
+            }
+            if (! $cartaoFisico->fisico) {
+                throw new RegraDeNegocioException('Este cartão não possui instância física.');
+            }
+            if ($cartaoFisico->expirado()) {
+                throw new RegraDeNegocioException('O cartão físico está vencido.');
+            }
+            if ($cartaoFisico->fisico->cartaoVirtual()->exists()) {
+                throw new RegraDeNegocioException('Este cartão já possui um cartão virtual.', 409);
+            }
+
+            $expiraEm = now()->addDays((int) config('fluxo.cartoes.dias_virtual'));
             $cartaoVirtual = Cartao::create([
                 'conta_id' => $cartaoFisico->conta_id,
                 'modalidade' => $cartaoFisico->modalidade,
                 'numero_mascarado' => $this->numeroMascarado(),
-                'validade' => now()->addDays((int) config('fluxo.cartoes.dias_virtual')),
+                'validade' => $expiraEm,
                 'cvv_hash' => Hash::make((string) random_int(100, 999)),
                 'status' => Cartao::STATUS_ATIVO,
                 'limite_aprovado_centavos' => $cartaoFisico->limite_aprovado_centavos,
@@ -91,7 +97,7 @@ class CartoesService
                 'cartao_id' => $cartaoVirtual->id,
                 'cartao_fisico_id' => $cartaoFisico->fisico->id,
                 'gerado_em' => now(),
-                'expira_em' => now()->addDays((int) config('fluxo.cartoes.dias_virtual')),
+                'expira_em' => $expiraEm,
             ]);
 
             app(AuditoriaService::class)->registrar(

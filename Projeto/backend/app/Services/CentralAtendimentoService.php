@@ -14,6 +14,7 @@ class CentralAtendimentoService
     public const TIPOS = [
         'ABERTURA' => 'Abertura de conta',
         'SUPORTE' => 'Chamado de suporte',
+        'CONTESTACAO_COMPRA' => 'Contestação de compra',
         'ALTERACAO_CADASTRAL' => 'Alteração cadastral',
         'LIMITE_PIX' => 'Aumento de limites Pix',
         'LIMITE_CARTAO' => 'Aumento de limite do cartão',
@@ -82,7 +83,8 @@ class CentralAtendimentoService
                     WHEN 'RECUSADA' THEN 'recusadas'
                     ELSE 'pendentes' END as status");
         $chamados = DB::table('chamados_suporte')->leftJoin('users', 'users.id', '=', 'chamados_suporte.user_id')
-            ->selectRaw("chamados_suporte.id, 'CHAMADO' as origem, chamados_suporte.tipo,
+            ->selectRaw("chamados_suporte.id, 'CHAMADO' as origem,
+                CASE WHEN chamados_suporte.compra_debito_id IS NOT NULL THEN 'CONTESTACAO_COMPRA' ELSE chamados_suporte.tipo END as tipo,
                 chamados_suporte.assunto as titulo,
                 COALESCE(users.name, 'Titular indisponível') as cliente_nome, users.email as cliente_email,
                 chamados_suporte.created_at, chamados_suporte.updated_at as atualizado_em,

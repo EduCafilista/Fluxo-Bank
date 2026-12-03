@@ -14,8 +14,8 @@ class CadastroWebRequest extends FormRequest
     {
         $this->merge([
             'tipo_cliente' => strtoupper($this->string('tipo_cliente', Cliente::TIPO_PF)->toString()),
-            'cpf' => preg_replace('/\D/', '', $this->string('cpf')->toString()),
-            'cnpj' => preg_replace('/\D/', '', $this->string('cnpj')->toString()),
+            'cpf' => preg_replace('/[.\s-]/', '', $this->string('cpf')->toString()),
+            'cnpj' => preg_replace('~[./\s-]~', '', $this->string('cnpj')->toString()),
         ]);
     }
 

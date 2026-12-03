@@ -16,11 +16,14 @@ class ChavePixController extends Controller
         $conta = $request->user()->conta()->firstOrFail();
 
         return response()->json([
+            'tipos_disponiveis' => $this->chaves->tiposDaConta($conta),
+            'pode_cadastrar' => $conta->podeDebitar(),
             'chaves' => $conta->chavesPix()->latest('id')->get()->map(fn (ChavePix $c) => [
                 'id' => $c->id,
                 'tipo' => $c->tipo_chave,
                 'valor' => $c->valor_chave,
                 'status' => $c->status,
+                'utilizavel' => $this->chaves->utilizavel($c, $conta),
                 'registrada_em' => $c->registrado_em?->toIso8601String(),
             ]),
         ]);

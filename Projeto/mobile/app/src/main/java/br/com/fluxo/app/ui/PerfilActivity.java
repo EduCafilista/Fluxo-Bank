@@ -32,6 +32,8 @@ public class PerfilActivity extends AppCompatActivity {
                 v -> startActivity(new Intent(this, DadosPessoaisActivity.class)));
         Ui.opcao(b.containerOpcoes, "Segurança e limites", null,
                 v -> startActivity(new Intent(this, SegurancaActivity.class)));
+        Ui.opcao(b.containerOpcoes, "Solicitações e suporte", "Abertura, alterações e contestações",
+                v -> startActivity(new Intent(this, SolicitacoesActivity.class)));
         Ui.opcao(b.containerOpcoes, "Minhas chaves Pix", null,
                 v -> startActivity(new Intent(this, ChavesPixActivity.class)));
         Ui.opcao(b.containerOpcoes, "Assinaturas", null,
@@ -59,7 +61,7 @@ public class PerfilActivity extends AppCompatActivity {
                 String nome = JsonUtil.str(cliente, "nome", "razao_social");
                 b.tvNome.setText(nome != null ? nome : "Cliente Fluxo");
                 b.tvIniciais.setText(Ui.iniciais(nome));
-                String email = JsonUtil.str(cliente, "email");
+                String email = JsonUtil.str(JsonUtil.objeto(r), "email");
                 b.tvEmail.setText(email != null ? email : "");
             }
 

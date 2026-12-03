@@ -1,10 +1,14 @@
 package br.com.fluxo.app.ui;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -12,17 +16,20 @@ import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
 import br.com.fluxo.app.data.ApiCallback;
 import br.com.fluxo.app.data.ApiClient;
 import br.com.fluxo.app.data.ContaResponse;
+import br.com.fluxo.app.data.SessionManager;
 import br.com.fluxo.app.databinding.ActivitySegurancaBinding;
 import br.com.fluxo.app.databinding.DialogLimitesBinding;
 import br.com.fluxo.app.util.Formatters;
 import br.com.fluxo.app.util.JsonUtil;
 import br.com.fluxo.app.util.PixLimites;
+import retrofit2.Call;
 
 /** Segurança (2FA, bloqueio preventivo da conta) e limites Pix, tudo lido da API. */
 public class SegurancaActivity extends AppCompatActivity {
@@ -40,13 +47,9 @@ public class SegurancaActivity extends AppCompatActivity {
         b.sw2fa.setOnCheckedChangeListener((v, on) -> {
             if (ignorar) return;
             set(b.sw2fa, !on);
-            Ui.naoDisponivel(this, "Autenticação em dois fatores");
+            pedirSenha2fa(on);
         });
-        b.swDispositivos.setOnCheckedChangeListener((v, on) -> {
-            if (ignorar) return;
-            set(b.swDispositivos, !on);
-            Ui.naoDisponivel(this, "Dispositivos confiáveis");
-        });
+        b.btnEncerrar.setOnClickListener(v -> confirmarEncerramento());
         b.swBloqueio.setOnCheckedChangeListener((v, on) -> {
             if (ignorar) return;
             if (on) pedirMotivo(); else confirmarDesbloqueio();
@@ -111,15 +114,121 @@ public class SegurancaActivity extends AppCompatActivity {
         ApiClient.get(this).eu().enqueue(new ApiCallback<JsonElement>() {
             @Override
             public void onSuccess(JsonElement r) {
-                JsonObject cli = JsonUtil.cliente(r);
-                Boolean dois = JsonUtil.bool(cli, "dois_fatores_ativo", "dois_fatores", "two_factor_enabled");
-                if (dois == null && r != null && r.isJsonObject()) {
-                    dois = JsonUtil.bool(r.getAsJsonObject(), "dois_fatores_ativo", "dois_fatores");
-                }
-                if (dois != null) set(b.sw2fa, dois);
+                if (isFinishing() || isDestroyed()) return;
+                JsonObject usuario = JsonUtil.objeto(r);
+                Boolean ativo = JsonUtil.bool(usuario, "dois_fatores_ativo");
+                if (ativo == null) return;
+                boolean disponivel = !Boolean.FALSE.equals(JsonUtil.bool(usuario, "entrega_2fa_disponivel"));
+                set(b.sw2fa, ativo);
+                b.sw2fa.setEnabled(ativo || disponivel);
+                b.tvEstado2fa.setText(ativo ? "Ativa · código por e-mail"
+                        : disponivel ? "Inativa · código por e-mail" : "Envio de e-mail indisponível");
             }
 
-            @Override public void onError(int code, String message) { }
+            @Override public void onError(int code, String message) {
+                if (!isFinishing() && !isDestroyed()) b.tvEstado2fa.setText("Situação indisponível");
+            }
+        });
+    }
+
+    private void pedirSenha2fa(boolean ativar) {
+        LinearLayout formulario = Ui.formulario(this);
+        EditText senha = Ui.campo(formulario, "Senha atual", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, 72);
+        AlertDialog d = new MaterialAlertDialogBuilder(this)
+                .setTitle(ativar ? "Ativar verificação por e-mail" : "Desativar verificação")
+                .setMessage(ativar ? "Enviaremos um código ao e-mail do seu cadastro." : "Confirme sua senha para desativar.")
+                .setView(formulario).setNegativeButton("Cancelar", null)
+                .setPositiveButton(ativar ? "Enviar código" : "Desativar", null).show();
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (senha.length() == 0) {
+                senha.setError("Informe a senha atual.");
+                return;
+            }
+            Map<String, String> dados = Collections.singletonMap("senha_atual", senha.getText().toString());
+            Call<JsonObject> operacao = ativar ? ApiClient.get(this).ativar2fa(dados) : ApiClient.get(this).desativar2fa(dados);
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            operacao.enqueue(new ApiCallback<JsonObject>() {
+                @Override public void onSuccess(JsonObject body) {
+                    if (isFinishing() || isDestroyed()) return;
+                    d.dismiss();
+                    if (ativar) confirmarCodigo2fa();
+                    else {
+                        Ui.toast(SegurancaActivity.this, "Verificação em duas etapas desativada.");
+                        carregar();
+                    }
+                }
+
+                @Override public void onError(int code, String message) {
+                    if (isFinishing() || isDestroyed()) return;
+                    d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                    senha.setError(message);
+                }
+            });
+        });
+    }
+
+    private void confirmarCodigo2fa() {
+        LinearLayout formulario = Ui.formulario(this);
+        EditText codigo = Ui.campo(formulario, "Código de 6 dígitos", InputType.TYPE_CLASS_NUMBER, 6);
+        AlertDialog d = new MaterialAlertDialogBuilder(this).setTitle("Confirme seu e-mail")
+                .setMessage("Digite o código recebido para concluir a ativação.")
+                .setView(formulario).setNegativeButton("Cancelar", null).setPositiveButton("Ativar", null).show();
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String valor = codigo.getText().toString().trim();
+            if (!valor.matches("[0-9]{6}")) {
+                codigo.setError("Digite os 6 dígitos.");
+                return;
+            }
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            ApiClient.get(this).confirmarAtivacao2fa(Collections.singletonMap("codigo", valor))
+                    .enqueue(new ApiCallback<JsonObject>() {
+                        @Override public void onSuccess(JsonObject body) {
+                            if (isFinishing() || isDestroyed()) return;
+                            d.dismiss();
+                            new SessionManager(SegurancaActivity.this).clear();
+                            Ui.toast(SegurancaActivity.this, "Verificação ativada. Entre novamente.");
+                            Intent i = new Intent(SegurancaActivity.this, LoginActivity.class);
+                            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                            startActivity(i);
+                            finish();
+                        }
+
+                        @Override public void onError(int code, String message) {
+                            if (isFinishing() || isDestroyed()) return;
+                            d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                            codigo.setError(message);
+                        }
+                    });
+        });
+    }
+
+    private void confirmarEncerramento() {
+        LinearLayout formulario = Ui.formulario(this);
+        EditText confirmacao = Ui.campo(formulario, "Digite ENCERRAR", InputType.TYPE_CLASS_TEXT, 8);
+        AlertDialog d = new MaterialAlertDialogBuilder(this).setTitle("Solicitar encerramento")
+                .setMessage("A conta só será encerrada após aprovação. Saldo e agendamentos serão conferidos.")
+                .setView(formulario).setNegativeButton("Cancelar", null).setPositiveButton("Enviar pedido", null).show();
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (!"ENCERRAR".equals(confirmacao.getText().toString().trim())) {
+                confirmacao.setError("Digite ENCERRAR para confirmar.");
+                return;
+            }
+
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            ApiClient.get(this).solicitar(Collections.singletonMap("tipo", "ENCERRAMENTO_CONTA"))
+                    .enqueue(new ApiCallback<JsonObject>() {
+                        @Override public void onSuccess(JsonObject body) {
+                            if (isFinishing() || isDestroyed()) return;
+                            d.dismiss();
+                            Ui.mensagemDaApi(SegurancaActivity.this, body, "Pedido enviado para análise.");
+                        }
+
+                        @Override public void onError(int code, String message) {
+                            if (isFinishing() || isDestroyed()) return;
+                            d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                            confirmacao.setError(message);
+                        }
+                    });
         });
     }
 
@@ -185,7 +294,7 @@ public class SegurancaActivity extends AppCompatActivity {
             ApiClient.get(this).alterarPixLimites(body).enqueue(new ApiCallback<JsonElement>() {
                 @Override
                 public void onSuccess(JsonElement r) {
-                    Ui.toast(SegurancaActivity.this, "Limites Pix atualizados");
+                    Ui.mensagemDaApi(SegurancaActivity.this, r, "Limites Pix atualizados.");
                     limites = null;
                     carregar();
                 }
@@ -229,12 +338,14 @@ public class SegurancaActivity extends AppCompatActivity {
 
     private void confirmarDesbloqueio() {
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Desbloquear conta?")
+                .setTitle("Solicitar desbloqueio?")
+                .setMessage("Sua conta permanece bloqueada enquanto o pedido estiver em análise.")
                 .setOnCancelListener(d -> set(b.swBloqueio, true))
                 .setNegativeButton("Cancelar", (d, w) -> set(b.swBloqueio, true))
-                .setPositiveButton("Desbloquear", (d, w) -> {
+                .setPositiveButton("Enviar pedido", (d, w) -> {
+                    set(b.swBloqueio, true);
                     Ui.carregando(b.progress, true);
-                    ApiClient.get(this).desbloquearConta().enqueue(resultado("Conta desbloqueada", true));
+                    ApiClient.get(this).desbloquearConta().enqueue(resultado("Pedido de desbloqueio enviado", true));
                 })
                 .show();
     }
@@ -244,7 +355,7 @@ public class SegurancaActivity extends AppCompatActivity {
         return new ApiCallback<JsonElement>() {
             @Override
             public void onSuccess(JsonElement r) {
-                Ui.toast(SegurancaActivity.this, ok);
+                Ui.mensagemDaApi(SegurancaActivity.this, r, ok);
                 carregar();
             }
 

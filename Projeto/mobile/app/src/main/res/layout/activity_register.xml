@@ -10,6 +10,15 @@
             android:text="@string/criar_conta" android:textSize="28sp" android:textStyle="bold"
             android:textColor="@color/fluxo_primary" android:layout_marginBottom="16dp" />
 
+        <TextView style="@style/Fluxo.Subtitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Envie seus dados e acompanhe a análise pelo app após entrar." />
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:labelFor="@+id/spTipoCliente" android:text="Tipo de cadastro" />
+        <Spinner android:id="@id/spTipoCliente" android:layout_width="match_parent"
+            android:layout_height="48dp" />
+
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilNome" style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent" android:layout_height="wrap_content">
@@ -34,6 +43,35 @@
                 android:hint="@string/nascimento" android:inputType="date" android:maxLength="10" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <Spinner android:id="@+id/spTipoConta" android:layout_width="match_parent"
+            android:layout_height="48dp" android:contentDescription="Tipo de conta" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilRazao" style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etRazao"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="Razão social" android:inputType="textCapWords" android:maxLength="150" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilCnpj" style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:visibility="gone">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etCnpj"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="CNPJ" android:inputType="number" android:maxLength="18" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilRepresentante" style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:visibility="gone">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etRepresentante"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="Representante legal" android:inputType="textPersonName|textCapWords" android:maxLength="150" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilEmail" style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
@@ -51,16 +89,21 @@
                 android:hint="@string/senha" android:inputType="textPassword" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/swDoisFatores" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:text="@string/dois_fatores" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilConfirmacao" style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            app:endIconMode="password_toggle">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/etConfirmacao"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="Repita a senha" android:inputType="textPassword" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <TextView android:id="@+id/tvErro" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:textColor="#B3261E" android:visibility="gone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCadastrar" android:layout_width="match_parent" android:layout_height="56dp"
-            android:layout_marginTop="20dp" android:text="@string/criar_conta" />
+            android:layout_marginTop="20dp" android:text="Enviar solicitação" />
 
         <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal" android:layout_marginTop="16dp" android:visibility="gone" />

@@ -25,6 +25,18 @@ public interface ApiService {
     Call<LoginResponse> validar2fa(@Header("Authorization") String bearerTemporario,
                                    @Body Map<String, String> body);
 
+    @POST("2fa/reenviar")
+    Call<JsonObject> reenviar2fa(@Header("Authorization") String bearerTemporario);
+
+    @POST("2fa/ativar")
+    Call<JsonObject> ativar2fa(@Body Map<String, String> body);
+
+    @POST("2fa/confirmar-ativacao")
+    Call<JsonObject> confirmarAtivacao2fa(@Body Map<String, String> body);
+
+    @POST("2fa/desativar")
+    Call<JsonObject> desativar2fa(@Body Map<String, String> body);
+
     @POST("cadastro")
     Call<JsonObject> cadastro(@Body Map<String, Object> body);
 
@@ -55,6 +67,16 @@ public interface ApiService {
     @GET("cartoes")
     Call<JsonElement> cartoes();
 
+    @GET("cartoes/{id}")
+    Call<JsonObject> cartao(@Path("id") long id);
+
+    @GET("cartoes/{id}/compras")
+    Call<JsonObject> comprasCartao(@Path("id") long id, @Query("page") int pagina);
+
+    @POST("cartoes/{id}/compras/{compra}/contestar")
+    Call<JsonObject> contestarCompra(@Path("id") long id, @Path("compra") long compra,
+                                    @Body Map<String, String> body);
+
     @POST("cartoes")
     Call<JsonElement> emitirCartao(@Body Map<String, Object> body);
 
@@ -78,6 +100,15 @@ public interface ApiService {
 
     @DELETE("conta/bloqueio")
     Call<JsonElement> desbloquearConta();
+
+    @GET("chamados")
+    Call<JsonObject> chamados();
+
+    @POST("chamados")
+    Call<JsonObject> abrirChamado(@Body Map<String, String> body);
+
+    @POST("solicitacoes")
+    Call<JsonObject> solicitar(@Body Map<String, Object> body);
 
     // ---- Pix: limites, cobrança (receber) e pagamento por QR ----
     @GET("pix/limites")

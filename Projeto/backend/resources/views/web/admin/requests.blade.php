@@ -65,7 +65,7 @@
                             <tr>
                                 <td data-label="Atendimento">
                                     <strong>{{ $atendimento->titulo }}</strong>
-                                    <div class="cell-secondary">{{ $atendimento->origem === 'ABERTURA' ? 'Abertura' : ($atendimento->tipo === 'SUPORTE' ? 'Chamado' : 'Solicitação') }} #{{ $atendimento->id }}</div>
+                                    <div class="cell-secondary">{{ $atendimento->origem === 'ABERTURA' ? 'Abertura' : (in_array($atendimento->tipo, ['SUPORTE', 'CONTESTACAO_COMPRA'], true) ? 'Chamado' : 'Solicitação') }} #{{ $atendimento->id }}</div>
                                     <div class="cell-secondary">{{ $tipos[$atendimento->tipo] ?? $atendimento->tipo }}</div>
                                 </td>
                                 <td data-label="Solicitante"><div><strong>{{ $atendimento->cliente_nome }}</strong><div class="cell-secondary">{{ $atendimento->cliente_email }}</div></div></td>
