@@ -144,6 +144,52 @@ class SegurancaDoisFatoresTest extends TestCase
         $this->withToken($sessao)->postJson("{$this->api}/2fa/reenviar")->assertForbidden();
     }
 
+    public function test_reenvio_no_app_preserva_o_codigo_do_login_web_em_paralelo(): void
+    {
+        $this->configurarEmail();
+        $user = $this->usuarioComConta(['email' => 'cliente@example.com', 'dois_fatores_ativo' => true]);
+        $credenciais = ['email' => $user->email, 'password' => 'senha123'];
+
+        $this->post(route('web.login.store'), $credenciais)->assertRedirect(route('web.2fa'));
+        $this->get(route('web.2fa'))->assertOk()->assertSee('c***@example.com');
+        $codigoWeb = $user->codigosVerificacao()->sole();
+        $mensagemWeb = Http::recorded()->first()[0];
+        $this->assertSame(1, preg_match('/\b([0-9]{6})\b/', $mensagemWeb['text'], $matchWeb));
+
+        $tokenApp = $this->postJson("{$this->api}/login", $credenciais)
+            ->assertOk()->assertJsonPath('email_mascarado', 'c***@example.com')->json('token_temporario');
+
+        $this->withToken($tokenApp)->postJson("{$this->api}/2fa/reenviar")->assertOk();
+        $this->assertNull($codigoWeb->refresh()->utilizado_em);
+        Http::assertSentCount(3);
+        $mensagemApp = Http::recorded()->last()[0];
+        $this->assertSame([$user->email], $mensagemApp['to']);
+        $this->assertSame(1, preg_match('/\b([0-9]{6})\b/', $mensagemApp['text'], $matchApp));
+
+        $this->postJson("{$this->api}/2fa/validar", ['codigo' => $matchApp[1]])
+            ->assertOk()->assertJsonStructure(['token']);
+        $this->app['auth']->forgetGuards();
+        $this->post(route('web.2fa.verify'), ['codigo' => $matchWeb[1]])->assertRedirect(route('web.home'));
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    public function test_app_pode_reenviar_codigo_expirado_enquanto_o_login_esta_pendente(): void
+    {
+        $this->configurarEmail();
+        $user = $this->usuarioComConta(['dois_fatores_ativo' => true]);
+        $login = $this->postJson("{$this->api}/login", ['email' => $user->email, 'password' => 'senha123'])->assertOk();
+
+        $this->travel(4)->minutes();
+        $this->withToken($login->json('token_temporario'))
+            ->postJson("{$this->api}/2fa/validar", ['codigo' => $login->json('codigo_teste')])
+            ->assertUnauthorized()->assertJsonPath('erro', 'Código expirado. Solicite um novo.');
+        $this->postJson("{$this->api}/2fa/reenviar")->assertOk();
+
+        $mensagem = Http::recorded()->last()[0];
+        $this->assertSame(1, preg_match('/\b([0-9]{6})\b/', $mensagem['text'], $codigo));
+        $this->postJson("{$this->api}/2fa/validar", ['codigo' => $codigo[1]])->assertOk();
+    }
+
     public function test_codigo_nao_pode_ser_reutilizado_e_nao_e_sha256_reversivel(): void
     {
         $this->configurarEmail();

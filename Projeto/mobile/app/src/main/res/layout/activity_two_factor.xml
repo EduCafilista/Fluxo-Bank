@@ -6,7 +6,7 @@
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="Confirme seu acesso" android:textAppearance="@style/TextAppearance.Material3.HeadlineSmall" />
 
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+    <TextView android:id="@+id/tvDestino" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:text="Digite o código de 6 dígitos enviado ao e-mail do seu cadastro."
         android:textSize="16sp" android:layout_marginTop="8dp" android:layout_marginBottom="16dp" />
 
@@ -15,11 +15,14 @@
         android:layout_width="match_parent" android:layout_height="wrap_content">
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etCodigo" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:hint="@string/codigo" android:inputType="number" android:maxLength="6" />
+            android:hint="@string/codigo" android:inputType="number" android:maxLength="6"
+            android:imeOptions="actionDone" android:saveEnabled="false" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <TextView android:id="@+id/tvErro" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="12dp" android:textColor="?attr/colorError" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+    <TextView android:id="@+id/tvReenvio" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite" android:visibility="gone" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnValidar" android:layout_width="match_parent" android:layout_height="56dp"

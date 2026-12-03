@@ -1,4 +1,5 @@
 <resources>
+    <string name="decisao_abertura_por_email">Enviaremos a aprovação ou a recusa para %1$s. Você poderá entrar depois que a conta for aprovada.</string>
     <string name="app_name">Fluxo</string>
     <string name="entrar">Entrar</string>
     <string name="criar_conta">Criar conta</string>

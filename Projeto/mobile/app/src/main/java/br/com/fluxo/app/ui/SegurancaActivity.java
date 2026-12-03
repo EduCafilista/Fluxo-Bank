@@ -151,7 +151,7 @@ public class SegurancaActivity extends AppCompatActivity {
                 @Override public void onSuccess(JsonObject body) {
                     if (isFinishing() || isDestroyed()) return;
                     d.dismiss();
-                    if (ativar) confirmarCodigo2fa();
+                    if (ativar) confirmarCodigo2fa(JsonUtil.str(body, "email_mascarado"));
                     else {
                         Ui.toast(SegurancaActivity.this, "Verificação em duas etapas desativada.");
                         carregar();
@@ -167,12 +167,15 @@ public class SegurancaActivity extends AppCompatActivity {
         });
     }
 
-    private void confirmarCodigo2fa() {
+    private void confirmarCodigo2fa(String emailMascarado) {
         LinearLayout formulario = Ui.formulario(this);
         EditText codigo = Ui.campo(formulario, "Código de 6 dígitos", InputType.TYPE_CLASS_NUMBER, 6);
+        String destino = emailMascarado == null ? "o e-mail do seu cadastro" : emailMascarado;
         AlertDialog d = new MaterialAlertDialogBuilder(this).setTitle("Confirme seu e-mail")
-                .setMessage("Digite o código recebido para concluir a ativação.")
-                .setView(formulario).setNegativeButton("Cancelar", null).setPositiveButton("Ativar", null).show();
+                .setMessage("Digite o código enviado para " + destino + " para concluir a ativação.")
+                .setView(formulario).setNegativeButton("Cancelar", null)
+                .setNeutralButton("Reenviar código", (dialog, which) -> pedirSenha2fa(true))
+                .setPositiveButton("Ativar", null).show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String valor = codigo.getText().toString().trim();
             if (!valor.matches("[0-9]{6}")) {
@@ -180,6 +183,7 @@ public class SegurancaActivity extends AppCompatActivity {
                 return;
             }
             d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            d.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(false);
             ApiClient.get(this).confirmarAtivacao2fa(Collections.singletonMap("codigo", valor))
                     .enqueue(new ApiCallback<JsonObject>() {
                         @Override public void onSuccess(JsonObject body) {
@@ -196,6 +200,7 @@ public class SegurancaActivity extends AppCompatActivity {
                         @Override public void onError(int code, String message) {
                             if (isFinishing() || isDestroyed()) return;
                             d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                            d.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(true);
                             codigo.setError(message);
                         }
                     });

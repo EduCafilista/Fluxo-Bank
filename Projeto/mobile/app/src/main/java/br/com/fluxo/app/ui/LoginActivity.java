@@ -13,10 +13,12 @@ import br.com.fluxo.app.data.LoginRequest;
 import br.com.fluxo.app.data.LoginResponse;
 import br.com.fluxo.app.data.SessionManager;
 import br.com.fluxo.app.databinding.ActivityLoginBinding;
+import retrofit2.Call;
 
 public class LoginActivity extends AppCompatActivity {
     private ActivityLoginBinding b;
     private SessionManager session;
+    private Call<LoginResponse> chamadaLogin;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,9 +50,11 @@ public class LoginActivity extends AppCompatActivity {
         }
 
         carregando(true);
-        ApiClient.get(this).login(new LoginRequest(email, senha)).enqueue(new ApiCallback<LoginResponse>() {
+        chamadaLogin = ApiClient.get(this).login(new LoginRequest(email, senha));
+        chamadaLogin.enqueue(new ApiCallback<LoginResponse>() {
             @Override
             public void onSuccess(LoginResponse r) {
+                if (isFinishing() || isDestroyed()) return;
                 carregando(false);
                 if (r == null) { Ui.erro(b.tvErro, "Resposta vazia do servidor. Tente novamente."); return; }
                 if (r.precisa2fa) {
@@ -60,7 +64,9 @@ public class LoginActivity extends AppCompatActivity {
                     }
                     session.saveTempToken(r.tokenTemporario);
                     b.etSenha.setText("");
-                    startActivity(new Intent(LoginActivity.this, TwoFactorActivity.class));
+                    Intent verificacao = new Intent(LoginActivity.this, TwoFactorActivity.class);
+                    verificacao.putExtra(TwoFactorActivity.EXTRA_EMAIL_MASCARADO, r.emailMascarado);
+                    startActivity(verificacao);
                 } else {
                     if (r.token == null || r.token.isEmpty()) {
                         Ui.erro(b.tvErro, "Sessão não iniciada. Tente novamente.");
@@ -73,6 +79,7 @@ public class LoginActivity extends AppCompatActivity {
 
             @Override
             public void onError(int code, String message) {
+                if (isFinishing() || isDestroyed()) return;
                 carregando(false);
                 Ui.erro(b.tvErro, code == 401 ? "E-mail ou senha incorretos." : message);
             }
@@ -91,5 +98,11 @@ public class LoginActivity extends AppCompatActivity {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(i);
         finish();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (chamadaLogin != null) chamadaLogin.cancel();
+        super.onDestroy();
     }
 }

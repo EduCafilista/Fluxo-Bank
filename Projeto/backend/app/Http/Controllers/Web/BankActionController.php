@@ -491,10 +491,10 @@ class BankActionController extends Controller
         $dados = $request->validate(['ativar' => 'required|boolean', 'current_password' => 'required|current_password:web']);
         $user = $request->user('web');
         if ($dados['ativar']) {
-            $servico->solicitarAtivacaoDoisFatores($user);
+            $desafio = $servico->solicitarAtivacaoDoisFatores($user);
             $request->session()->put('fluxo_ativacao_2fa_pendente', true);
 
-            return back()->with('sucesso', 'Enviamos um código para seu e-mail. Confirme abaixo para ativar.');
+            return back()->with('sucesso', 'Enviamos um código para '.$desafio['email_mascarado'].'. Confirme abaixo para ativar.');
         }
         $servico->desativarDoisFatores($user);
         $request->session()->forget('fluxo_ativacao_2fa_pendente');

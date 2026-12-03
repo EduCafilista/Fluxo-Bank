@@ -92,6 +92,10 @@ class DoisFatoresTest extends TestCase
             ->postJson("{$this->api}/2fa/validar", ['codigo' => $codigo])
             ->assertOk();
 
+        $this->app['auth']->forgetGuards();
+        $this->postJson("{$this->api}/2fa/validar", ['codigo' => $codigo])->assertUnauthorized();
+        $this->app['auth']->forgetGuards();
+
         $novoTemporario = $this->postJson("{$this->api}/login", ['email' => $user->email, 'password' => 'senha123'])
             ->json('token_temporario');
 

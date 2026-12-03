@@ -41,36 +41,25 @@ class AuthController extends Controller
             'codigo.digits' => 'O código tem 6 dígitos.',
         ]);
 
-        $user = $request->user();
-        $this->exigirDesafioPendente($request);
-
         return response()->json([
             'mensagem' => 'Verificação concluída.',
-        ] + $this->auth->validarSegundoFator($user, $dados['codigo'], comRenovacao: true));
+        ] + $this->auth->validarSegundoFator($request->user(), $dados['codigo'], comRenovacao: true));
     }
 
     public function reenviarDoisFatores(Request $request): JsonResponse
     {
-        $this->exigirDesafioPendente($request);
-        $desafio = $this->doisFatores->gerar($request->user(), CodigoVerificacao::FINALIDADE_LOGIN);
+        $desafio = $this->auth->reenviarSegundoFator($request->user());
 
         return response()->json([
             'mensagem' => 'Um novo código foi enviado ao seu e-mail.',
             'expira_em' => $desafio['expira_em'],
+            'email_mascarado' => $desafio['email_mascarado'],
         ]);
-    }
-
-    private function exigirDesafioPendente(Request $request): void
-    {
-        $user = $request->user();
-        abort_unless($user->dois_fatores_ativo
-            && in_array('2fa:pendente', $user->currentAccessToken()?->abilities ?? [], true),
-            403, 'Entre novamente para iniciar a verificação por e-mail.');
     }
 
     public function novoDesafio(Request $request): JsonResponse
     {
-        $codigo = $this->doisFatores->gerar($request->user(), 'LOGIN');
+        $codigo = $this->doisFatores->gerar($request->user(), CodigoVerificacao::FINALIDADE_LOGIN);
 
         return response()->json([
             'canal' => $codigo['canal'],
@@ -88,6 +77,7 @@ class AuthController extends Controller
         return response()->json([
             'mensagem' => 'Código de ativação enviado por e-mail. Confirme antes de habilitar o 2FA.',
             'expira_em' => $desafio['expira_em'],
+            'email_mascarado' => $desafio['email_mascarado'],
             'codigo_teste' => app()->environment('testing') ? $desafio['codigo'] : null,
         ], 202);
     }

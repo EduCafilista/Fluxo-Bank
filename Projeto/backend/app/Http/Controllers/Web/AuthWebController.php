@@ -4,12 +4,10 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CadastroWebRequest;
-use App\Models\CodigoVerificacao;
 use App\Models\User;
 use App\Services\AuthService;
 use App\Services\CadastroService;
 use App\Services\RecuperacaoSenhaService;
-use App\Services\Servico2FA;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,6 +31,7 @@ class AuthWebController extends Controller
             $request->session()->regenerate();
             $request->session()->put('fluxo_2fa', [
                 'token' => $resultado['token_temporario'],
+                'email_mascarado' => $resultado['email_mascarado'],
             ]);
 
             return redirect()->route('web.2fa');
@@ -46,10 +45,10 @@ class AuthWebController extends Controller
     public function twoFactorPage(Request $request, AuthService $auth)
     {
         if (! $this->usuarioComVerificacaoPendente($request, $auth)) {
-            return redirect()->route('web.login');
+            return redirect()->route('web.login')->with('erro', 'Entre para receber um código de verificação.');
         }
 
-        return view('web.auth.2fa');
+        return view('web.auth.2fa', ['emailMascarado' => $request->session()->get('fluxo_2fa.email_mascarado')]);
     }
 
     public function twoFactorVerify(Request $request, AuthService $servico): RedirectResponse
@@ -65,13 +64,14 @@ class AuthWebController extends Controller
         return redirect()->route('web.home')->with('sucesso', 'Verificação concluída.');
     }
 
-    public function twoFactorResend(Request $request, Servico2FA $servico, AuthService $auth): RedirectResponse
+    public function twoFactorResend(Request $request, AuthService $auth): RedirectResponse
     {
         $usuario = $this->usuarioComVerificacaoPendente($request, $auth);
         if (! $usuario) {
             return redirect()->route('web.login')->with('erro', 'Faça login novamente.');
         }
-        $servico->gerar($usuario, CodigoVerificacao::FINALIDADE_LOGIN);
+        $desafio = $auth->reenviarSegundoFator($usuario);
+        $request->session()->put('fluxo_2fa.email_mascarado', $desafio['email_mascarado']);
 
         return redirect()->route('web.2fa')->with('sucesso', 'Um novo código foi enviado para seu e-mail.');
     }

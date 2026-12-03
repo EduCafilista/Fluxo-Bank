@@ -30,7 +30,7 @@ class CodigoVerificacao extends Model
 
     protected $fillable = [
         'user_id', 'canal', 'finalidade', 'codigo_hash',
-        'expira_em', 'tentativas', 'max_tentativas', 'utilizado_em',
+        'expira_em', 'tentativas', 'max_tentativas', 'utilizado_em', 'token_login_id',
     ];
 
     protected function casts(): array
