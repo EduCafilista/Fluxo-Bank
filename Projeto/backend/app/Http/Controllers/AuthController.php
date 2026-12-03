@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\ContaResource;
+use App\Models\CodigoVerificacao;
 use App\Services\AuthService;
 use App\Services\Servico2FA;
 use Illuminate\Http\JsonResponse;
@@ -40,11 +42,30 @@ class AuthController extends Controller
         ]);
 
         $user = $request->user();
-        abort_unless(in_array('2fa:pendente', $user->currentAccessToken()?->abilities ?? [], true), 403);
+        $this->exigirDesafioPendente($request);
 
         return response()->json([
             'mensagem' => 'Verificação concluída.',
         ] + $this->auth->validarSegundoFator($user, $dados['codigo'], comRenovacao: true));
+    }
+
+    public function reenviarDoisFatores(Request $request): JsonResponse
+    {
+        $this->exigirDesafioPendente($request);
+        $desafio = $this->doisFatores->gerar($request->user(), CodigoVerificacao::FINALIDADE_LOGIN);
+
+        return response()->json([
+            'mensagem' => 'Um novo código foi enviado ao seu e-mail.',
+            'expira_em' => $desafio['expira_em'],
+        ]);
+    }
+
+    private function exigirDesafioPendente(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless($user->dois_fatores_ativo
+            && in_array('2fa:pendente', $user->currentAccessToken()?->abilities ?? [], true),
+            403, 'Entre novamente para iniciar a verificação por e-mail.');
     }
 
     public function novoDesafio(Request $request): JsonResponse
@@ -54,7 +75,7 @@ class AuthController extends Controller
         return response()->json([
             'canal' => $codigo['canal'],
             'expira_em' => $codigo['expira_em'],
-            'codigo_teste' => app()->environment(['local', 'testing']) ? $codigo['codigo'] : null,
+            'codigo_teste' => app()->environment('testing') ? $codigo['codigo'] : null,
         ]);
     }
 
@@ -67,7 +88,7 @@ class AuthController extends Controller
         return response()->json([
             'mensagem' => 'Código de ativação enviado por e-mail. Confirme antes de habilitar o 2FA.',
             'expira_em' => $desafio['expira_em'],
-            'codigo_teste' => app()->environment(['local', 'testing']) ? $desafio['codigo'] : null,
+            'codigo_teste' => app()->environment('testing') ? $desafio['codigo'] : null,
         ], 202);
     }
 
@@ -132,13 +153,16 @@ class AuthController extends Controller
             'email' => $user->email,
             'perfil' => $user->perfil,
             'dois_fatores_ativo' => $user->dois_fatores_ativo,
+            'entrega_2fa_disponivel' => $this->doisFatores->entregaDisponivel(),
             'cliente' => $user->cliente ? [
                 'tipo' => $user->cliente->tipo_cliente,
                 'nome' => $user->cliente->nomeExibicao(),
+                'razao_social' => $user->cliente->razao_social,
+                'representante_legal' => $user->cliente->representante_legal,
                 'documento_mascarado' => $user->cliente->documentoMascarado(),
                 'status' => $user->cliente->status,
             ] : null,
-            'contas' => $user->contas()->get(['id', 'numero', 'tipo_conta', 'status', 'bloqueada']),
+            'contas' => ContaResource::collection($user->contas()->orderBy('id')->get()),
         ]);
     }
 }

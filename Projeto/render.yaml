@@ -24,6 +24,16 @@ services:
         sync: false
       - key: LOG_CHANNEL
         value: stderr
+      - key: FLUXO_EMAIL_PROVIDER
+        value: resend
+      - key: FLUXO_2FA_EMAIL_ENTREGA
+        value: "true"
+      - key: MAIL_FROM_NAME
+        value: Fluxo Bank
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
       - key: DB_CONNECTION
         value: pgsql
       - key: DB_SSLMODE

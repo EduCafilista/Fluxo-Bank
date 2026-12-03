@@ -2,6 +2,7 @@ package br.com.fluxo.app.ui;
 
 import android.content.Context;
 import android.text.Editable;
+import android.text.InputFilter;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -13,10 +14,15 @@ import android.widget.Toast;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import br.com.fluxo.app.R;
 import br.com.fluxo.app.databinding.ItemLinhaBinding;
 import br.com.fluxo.app.databinding.ItemOpcaoBinding;
+import br.com.fluxo.app.util.JsonUtil;
 
 /** Pequenos utilitários de interface usados por várias telas. */
 public final class Ui {
@@ -33,6 +39,41 @@ public final class Ui {
 
     public static void toast(Context c, String msg) {
         Toast.makeText(c, msg, Toast.LENGTH_SHORT).show();
+    }
+
+    public static void mensagemDaApi(Context c, JsonElement corpo, String padrao) {
+        String mensagem = JsonUtil.str(JsonUtil.objeto(corpo), "mensagem");
+        JsonObject pedido = JsonUtil.objeto(corpo, "solicitacao", "chamado");
+        Long protocolo = JsonUtil.num(pedido, "id");
+        if (protocolo == null) {
+            toast(c, mensagem != null ? mensagem : padrao);
+        } else {
+            new MaterialAlertDialogBuilder(c).setTitle("Protocolo #" + protocolo)
+                    .setMessage((mensagem != null ? mensagem : padrao) + "\nAcompanhe o atendimento em Solicitações e suporte.")
+                    .setPositiveButton("Entendi", null).show();
+        }
+    }
+
+    public static LinearLayout formulario(Context c) {
+        LinearLayout campos = new LinearLayout(c);
+        campos.setOrientation(LinearLayout.VERTICAL);
+        int espaco = dp(c, 24);
+        campos.setPadding(espaco, dp(c, 12), espaco, 0);
+        return campos;
+    }
+
+    public static EditText campo(LinearLayout formulario, String rotulo, int tipo, int maximo) {
+        Context c = formulario.getContext();
+        TextInputLayout layout = new TextInputLayout(c, null, com.google.android.material.R.attr.textInputOutlinedStyle);
+        layout.setHint(rotulo);
+        TextInputEditText entrada = new TextInputEditText(layout.getContext());
+        entrada.setInputType(tipo);
+        entrada.setFilters(new InputFilter[]{new InputFilter.LengthFilter(maximo)});
+        layout.addView(entrada, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams props = new LinearLayout.LayoutParams(-1, -2);
+        props.bottomMargin = dp(c, 10);
+        formulario.addView(layout, props);
+        return entrada;
     }
 
     public static void carregando(View progress, boolean on) {

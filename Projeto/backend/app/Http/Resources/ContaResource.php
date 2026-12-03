@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Conta;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,6 +19,7 @@ class ContaResource extends JsonResource
             'status' => $this->status,
             'status_abertura' => $this->status_abertura,
             'status_abertura_atualizado_em' => $this->status_abertura_atualizado_em?->toIso8601String(),
+            'motivo_recusa_abertura' => $this->when($this->status_abertura === Conta::ABERTURA_RECUSADA, $this->motivo_recusa_abertura),
             'bloqueada' => (bool) $this->bloqueada,
             'pode_debitar' => $this->podeDebitar(),
             'titular' => $this->whenLoaded('cliente', fn () => [

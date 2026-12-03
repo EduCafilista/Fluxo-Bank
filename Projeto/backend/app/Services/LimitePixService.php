@@ -9,6 +9,8 @@ use Illuminate\Support\Carbon;
 
 class LimitePixService
 {
+    public function __construct(private ChavePixService $chaves) {}
+
     public function politica(Conta $conta): array
     {
         $limite = $conta->limitesPix()
@@ -59,7 +61,7 @@ class LimitePixService
 
         $politica = $this->politica($conta);
         $janela = $this->janela($politica);
-        $temChaveAtiva = $conta->chavesPix()->where('status', 'ATIVA')->exists();
+        $temChaveAtiva = $this->chaves->ativasDaConta($conta)->isNotEmpty();
 
         $tetoTransacao = $janela === ConsumoLimitePix::JANELA_NOTURNA
             ? min($politica['noturno_por_transacao'], $politica['por_transacao'])
@@ -178,7 +180,7 @@ class LimitePixService
         $consumo = $conta->consumosLimitePix()->whereDate('data_referencia', now()->toDateString())
             ->where('janela', $janela)->first();
         $totais = $this->totaisDoDia($conta);
-        $temChave = $conta->chavesPix()->where('status', 'ATIVA')->exists();
+        $temChave = $this->chaves->ativasDaConta($conta)->isNotEmpty();
         $noturna = $janela === ConsumoLimitePix::JANELA_NOTURNA;
         $tetoGeral = $politica['diario'];
         $tetoJanela = $noturna ? $politica['noturno_diario'] : $tetoGeral;

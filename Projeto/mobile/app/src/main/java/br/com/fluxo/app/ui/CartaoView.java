@@ -18,7 +18,7 @@ public final class CartaoView {
     public static String modalidade(JsonObject o) { return JsonUtil.str(o, "modalidade"); }
 
     public static String formato(JsonObject o) {
-        return JsonUtil.str(o, "formato", "tipo_cartao", "natureza", "categoria", "tipo");
+        return virtual(o) ? "Virtual" : "Físico";
     }
 
     public static boolean credito(JsonObject o) {
@@ -27,10 +27,7 @@ public final class CartaoView {
     }
 
     public static boolean virtual(JsonObject o) {
-        Boolean v = JsonUtil.bool(o, "virtual");
-        if (v != null) return v;
-        String f = formato(o);
-        return f != null && f.toUpperCase(Locale.ROOT).contains("VIRT");
+        return o.has("virtual") && o.get("virtual").isJsonObject();
     }
 
     public static boolean bloqueado(JsonObject o) {
@@ -41,17 +38,25 @@ public final class CartaoView {
     }
 
     public static Boolean comprasOnline(JsonObject o) {
-        return JsonUtil.bool(o, "compras_online", "compras_online_habilitadas", "permite_compras_online");
+        return JsonUtil.bool(JsonUtil.objeto(o, "fisico"), "permite_compras_online");
     }
 
-    public static Long limite(JsonObject o) { return JsonUtil.num(o, "limite_centavos", "limite"); }
-
-    public static Long disponivel(JsonObject o) {
-        return JsonUtil.num(o, "limite_disponivel_centavos", "disponivel_centavos", "limite_disponivel");
-    }
+    public static Long limite(JsonObject o) { return JsonUtil.num(o, "limite_atual_centavos"); }
 
     public static String validade(JsonObject o) {
-        return JsonUtil.str(o, "validade", "data_validade", "vencimento", "expira_em");
+        if (virtual(o)) {
+            String expira = JsonUtil.str(o.getAsJsonObject("virtual"), "expira_em");
+            if (expira != null) return Formatters.dataHora(expira);
+        }
+        return JsonUtil.str(o, "validade");
+    }
+
+    public static boolean cancelado(JsonObject o) {
+        return "CANCELADO".equals(JsonUtil.str(o, "status"));
+    }
+
+    public static boolean expirado(JsonObject o) {
+        return Boolean.TRUE.equals(JsonUtil.bool(o, "expirado"));
     }
 
     public static String finalDigitos(JsonObject o) {
@@ -70,6 +75,7 @@ public final class CartaoView {
     }
 
     public static String status(JsonObject o) {
+        if (expirado(o)) return "Expirado";
         if (bloqueado(o)) return "Bloqueado";
         String s = JsonUtil.str(o, "status");
         return s != null ? Formatters.bonito(s) : "Ativo";
@@ -77,17 +83,18 @@ public final class CartaoView {
 
     public static String titulo(JsonObject o) {
         String fim = finalDigitos(o);
-        return nomeModalidade(o) + (fim != null ? " final " + fim : "");
+        return formato(o) + " · " + nomeModalidade(o) + (fim != null ? " · final " + fim : "");
     }
 
     public static void bind(ItemCartaoBinding ib, JsonObject o) {
         boolean virt = virtual(o);
         ib.conteudo.setBackgroundResource(virt ? R.drawable.bg_card_virtual
                 : credito(o) ? R.drawable.bg_card_credit : R.drawable.bg_card_debit);
-        ib.tvTipo.setText((virt ? "Virtual · " : "") + nomeModalidade(o));
+        ib.tvTipo.setText(formato(o) + " · " + nomeModalidade(o));
         String fim = finalDigitos(o);
         ib.tvNumero.setText("•••• •••• •••• " + (fim != null ? fim : "••••"));
         ib.tvStatus.setText(status(o));
-        ib.tvExtra.setText(validade(o) != null ? "Validade ••/••" : "");
+        String validade = validade(o);
+        ib.tvExtra.setText(validade != null ? (virt ? "Expira em " : "Validade ") + validade : "");
     }
 }

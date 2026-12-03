@@ -24,6 +24,9 @@ e Perfil e segurança (dados do usuário, bloquear/desbloquear a própria conta)
 (`docs/ROTEIRO_APRESENTACAO.md`). O manual do usuário está em documento separado.
 
 ## Observações
+- Em **Perfil → Segurança e limites**, confirme a senha e o código recebido por e-mail para ativar o 2FA. O login tem uma opção para reenviar o código.
+- **Solicitações e suporte** exibe a situação de abertura da conta PF ou PJ e os protocolos de alterações, limites, desbloqueio, encerramento e contestação. Acompanhe ali a resposta do atendimento.
+- Em **Meus cartões**, toque em um cartão para ver os dados mascarados e acessar o virtual vinculado ao físico ou o histórico de compras de débito. A contestação abre um chamado referente à compra selecionada.
 - O Render gratuito "dorme": a 1ª chamada pode levar ~1 min. Acorde a API antes de apresentar
   abrindo `/api/v1/health` no navegador.
 - Para trocar o servidor: `ApiClient.BASE_URL`.

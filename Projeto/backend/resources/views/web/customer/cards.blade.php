@@ -10,11 +10,13 @@
                 $modalidade = $cartao->modalidade === 'DEBITO' ? 'Débito' : 'Crédito';
                 $formato = $cartao->fisico ? 'físico' : 'virtual';
                 $ativo = $cartao->ativo();
+                $expirado = $cartao->expirado();
+                $virtualVinculado = $cartao->fisico?->cartaoVirtual?->cartao_id;
             @endphp
-            <section class="panel">
+            <section class="panel" id="cartao-{{ $cartao->id }}">
                 <div class="panel-header">
                     <h2>Cartão de {{ mb_strtolower($modalidade) }} {{ $formato }}</h2>
-                    <span class="pill {{ $ativo ? 'green' : 'red' }}">{{ ucfirst(mb_strtolower($cartao->status)) }}</span>
+                    <span class="pill {{ $ativo && !$expirado ? 'green' : 'red' }}">{{ $expirado ? 'Expirado' : ucfirst(mb_strtolower($cartao->status)) }}</span>
                 </div>
                 <div class="card-overview">
                     <div class="bank-card">
@@ -22,7 +24,7 @@
                         <div class="card-number">{{ $cartao->numero_mascarado }}</div>
                         <div class="card-bottom">
                             <span>{{ mb_strtoupper(\Illuminate\Support\Str::before(auth('web')->user()->name, ' ')) }}</span>
-                            <span>Validade {{ $cartao->validade?->format('m/Y') ?? '—' }}</span>
+                            <span>{{ $cartao->virtual?->expira_em ? 'Expira em '.$cartao->virtual->expira_em->format('d/m/Y H:i') : 'Validade '.($cartao->validade?->format('m/Y') ?? '—') }}</span>
                         </div>
                     </div>
                     <div class="detail-list">
@@ -39,7 +41,7 @@
                     </div>
                 </div>
 
-                @if($cartao->status !== 'CANCELADO')
+                @if($cartao->status !== 'CANCELADO' && !$expirado)
                     <div class="card-manage">
                         <form method="post" action="{{ route('web.cards.block', $cartao) }}" data-confirm="Deseja alterar o bloqueio deste cartão?">
                             @csrf
@@ -47,7 +49,9 @@
                             <input type="hidden" name="bloquear" value="{{ $ativo ? 1 : 0 }}">
                             <button class="btn btn-outline btn-full" type="submit">{{ $ativo ? 'Bloquear cartão' : 'Desbloquear cartão' }}</button>
                         </form>
-                        @if($cartao->fisico && $ativo)
+                        @if($virtualVinculado)
+                            <a class="btn btn-outline btn-full" href="#cartao-{{ $virtualVinculado }}">Ver cartão virtual</a>
+                        @elseif($cartao->fisico && $ativo)
                             <form method="post" action="{{ route('web.cards.virtual', $cartao) }}" data-confirm="Deseja gerar um cartão virtual para este cartão físico?">
                                 @csrf
                                 <button class="btn btn-outline btn-full" type="submit">Gerar virtual</button>

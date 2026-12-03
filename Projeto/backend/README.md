@@ -59,7 +59,22 @@ php artisan db:seed
 php artisan serve
 ```
 
-Execute `php artisan schedule:work` em outro terminal para processar os agendamentos. Em servidor com cron, use `php artisan schedule:run` a cada minuto. Use `php artisan db:seed --class=DemoSeeder` somente em uma instalação de demonstração: o seeder aprova explicitamente suas contas de exemplo, sem mudar a regra dos cadastros públicos. Preserve a `APP_KEY` ao atualizar uma instalação já existente. Para 2FA por e-mail, configure o transporte SMTP e `FLUXO_2FA_EMAIL_ENTREGA=true`.
+Execute `php artisan schedule:work` em outro terminal para processar os agendamentos. Em servidor com cron, use `php artisan schedule:run` a cada minuto. Use `php artisan db:seed --class=DemoSeeder` somente em uma instalação de demonstração: o seeder aprova explicitamente suas contas de exemplo, sem mudar a regra dos cadastros públicos. Preserve a `APP_KEY` ao atualizar uma instalação já existente.
+
+### Verificação em duas etapas por e-mail
+
+No Render, o [Blueprint](../render.yaml) usa o Resend por HTTPS. No serviço já criado, confira estas variáveis em **Environment** e publique a revisão atualizada:
+
+| Variável | Valor |
+| --- | --- |
+| `FLUXO_EMAIL_PROVIDER` | `resend` |
+| `FLUXO_2FA_EMAIL_ENTREGA` | `true` |
+| `MAIL_FROM_ADDRESS` | Endereço de um domínio verificado no Resend |
+| `RESEND_API_KEY` | Chave de envio do Resend, cadastrada apenas nas variáveis do serviço |
+
+Em ambiente com SMTP, use `FLUXO_EMAIL_PROVIDER=laravel`, `MAIL_MAILER=smtp`, configure host, porta, credenciais e remetente e defina `FLUXO_2FA_EMAIL_ENTREGA=true`.
+
+Para validar, entre com uma conta que use uma caixa de e-mail acessível e abra **Meu perfil → Verificação em duas etapas**. Confirme a senha atual, informe o código de ativação e entre novamente. O login deve enviar outro código de seis dígitos ao e-mail do cadastro e liberar o acesso após a confirmação. O código vale três minutos por padrão. **Reenviar código por e-mail** substitui o código anterior quando o provedor aceita o novo envio.
 
 Para atualizar uma instalação existente, preserve o banco e o `.env`. Execute `php artisan migrate` e `npm run build`. A migration do catálogo preenche os planos e itens padrão que estiverem ausentes. O painel de compras simuladas aparece quando `FLUXO_SIMULACOES_FINANCEIRAS=true`, já habilitado no Docker Compose local.
 

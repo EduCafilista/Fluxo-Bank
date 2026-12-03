@@ -103,9 +103,10 @@ paths:
                 sem2fa:
                   value: {token: '1|abc...', expira_em: '2026-10-27T16:30:00Z', perfil: CLIENTE, precisa_2fa: false}
                 com2fa:
-                  value: {precisa_2fa: true, token_temporario: '2|xyz...', canal: EMAIL, expira_em: '2026-10-27T16:03:00Z', codigo_teste: '123456'}
+                  value: {precisa_2fa: true, token_temporario: '2|xyz...', canal: EMAIL, expira_em: '2026-10-27T16:03:00Z'}
         '401': {description: Credenciais inválidas}
         '423': {description: Conta temporariamente bloqueada por tentativas}
+        '503': {description: Envio do código por e-mail indisponível}
 
   /api/v1/2fa/validar:
     post:
@@ -123,6 +124,18 @@ paths:
       responses:
         '200': {description: Token definitivo}
         '401': {description: Código inválido/expirado/reutilizado}
+
+  /api/v1/2fa/reenviar:
+    post:
+      tags: [Acesso]
+      summary: Reenvia o código ao e-mail cadastrado durante o login
+      description: Use o token temporário recebido no login. O código anterior é substituído após o envio bem-sucedido.
+      responses:
+        '200': {description: Novo código enviado por e-mail}
+        '401': {description: Token temporário expirado ou ausente}
+        '403': {description: Token sem desafio de login pendente}
+        '429': {description: Limite de reenvios atingido}
+        '503': {description: Envio indisponível}
 
   /api/v1/2fa/ativar:
     post:
@@ -413,6 +426,7 @@ paths:
     post:
       tags: [Pix]
       summary: Cadastra chave Pix (CPF, CNPJ, E-MAIL, TELEFONE, ALEATÓRIA)
+      description: CPF e CNPJ devem ser do titular da conta aprovada. Use o e-mail do cadastro ou celular brasileiro com DDD. O servidor gera o valor da chave aleatória.
       requestBody:
         required: true
         content:
@@ -425,7 +439,9 @@ paths:
                 valor_chave: {type: string, nullable: true}
       responses:
         '201': {description: Chave registrada}
-        '409': {description: Chave já registrada em outra conta}
+        '403': {description: Conta indisponível para cadastro de chave}
+        '409': {description: Chave já registrada}
+        '422': {description: Chave inválida ou limite de chaves excedido}
 
   /api/v1/chaves-pix/{id}:
     delete:
@@ -609,6 +625,49 @@ paths:
       responses:
         '201': {description: Cartão emitido (compras on-line começam desabilitadas — RN39)}
 
+  /api/v1/cartoes/{id}:
+    get:
+      tags: [Cartões]
+      summary: Exibe dados mascarados do cartão do titular e o vínculo entre físico e virtual
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Dados do cartão}
+        '404': {description: Cartão inexistente ou de outro titular}
+
+  /api/v1/cartoes/{id}/compras:
+    get:
+      tags: [Cartões]
+      summary: Lista compras de débito registradas para o cartão e seus protocolos de contestação
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+        - {in: query, name: page, schema: {type: integer, minimum: 1}}
+      responses:
+        '200': {description: Compras e indicação de próxima página}
+        '404': {description: Cartão inexistente ou de outro titular}
+
+  /api/v1/cartoes/{id}/compras/{compra}/contestar:
+    post:
+      tags: [Cartões]
+      summary: Registra a contestação da compra na central de atendimento
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+        - {in: path, name: compra, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: {type: string, maxLength: 2000}
+      responses:
+        '200': {description: Protocolo existente devolvido}
+        '201': {description: Contestação registrada para análise}
+        '404': {description: Cartão ou compra indisponível para o titular}
+        '409': {description: Compra sem confirmação}
+
   /api/v1/cartoes/{id}/virtual:
     post:
       tags: [Cartões]
@@ -617,7 +676,9 @@ paths:
         - {in: path, name: id, required: true, schema: {type: integer}}
       responses:
         '201': {description: Virtual criado}
-        '422': {description: Físico bloqueado ou virtual já existente}
+        '403': {description: Conta indisponível para gerar cartão virtual}
+        '409': {description: Cartão virtual já vinculado ao físico}
+        '422': {description: Físico bloqueado ou vencido}
 
   /api/v1/cartoes/{id}/bloqueio:
     patch:

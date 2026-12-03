@@ -23,6 +23,15 @@ public class ContaResponse {
         @SerializedName("tipo_conta") public String tipoConta;
         public String status;
         public boolean bloqueada;
+        @SerializedName("status_abertura") public String statusAbertura;
+        @SerializedName("motivo_recusa_abertura") public String motivoRecusa;
+
+        public String aberturaDescricao() {
+            if ("APROVADA".equals(statusAbertura)) return "Aprovada";
+            if ("RECUSADA".equals(statusAbertura)) return "Recusada";
+            if ("PENDENTE".equals(statusAbertura) || "EM_ANALISE".equals(statusAbertura)) return "Em análise";
+            return "Situação indisponível";
+        }
     }
 
     public static class Resumo {

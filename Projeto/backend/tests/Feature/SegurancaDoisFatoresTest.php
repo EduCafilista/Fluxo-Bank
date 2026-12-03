@@ -2,10 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Exceptions\RegraDeNegocioException;
 use App\Models\CodigoVerificacao;
 use App\Services\Servico2FA;
-use App\Exceptions\RegraDeNegocioException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -13,7 +14,7 @@ class SegurancaDoisFatoresTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function configurarEmail(): void
+    private function configurarEmail(?ResponseSequence $respostas = null): void
     {
         config()->set('fluxo.email.provedor', 'resend');
         config()->set('services.resend.key', 'test-key');
@@ -21,7 +22,7 @@ class SegurancaDoisFatoresTest extends TestCase
         config()->set('mail.from.name', 'Fluxo Bank');
         config()->set('fluxo.dois_fatores.canal', 'EMAIL');
         config()->set('fluxo.dois_fatores.entrega_email_ativa', true);
-        Http::fake(['api.resend.com/*' => Http::response(['id' => 'teste-001'], 200)]);
+        Http::fake(['https://api.resend.com/emails' => $respostas ?? Http::response(['id' => 'teste-001'], 200)]);
     }
 
     public function test_ativacao_exige_senha_e_confirmacao_por_email(): void
@@ -66,6 +67,81 @@ class SegurancaDoisFatoresTest extends TestCase
             'senha_atual' => 'senha123',
         ])->assertOk();
         $this->assertFalse((bool) $user->refresh()->dois_fatores_ativo);
+    }
+
+    public function test_login_web_usa_o_codigo_do_email_e_preserva_o_desafio_se_o_reenvio_falhar(): void
+    {
+        $this->configurarEmail(Http::sequence()->push(['id' => 'email-teste'], 200)->pushStatus(503));
+        $user = $this->usuarioComConta(['dois_fatores_ativo' => true]);
+
+        $this->post(route('web.login.store'), ['email' => $user->email, 'password' => 'senha123'])
+            ->assertRedirect(route('web.2fa'));
+        $this->assertGuest('web');
+        $mensagem = Http::recorded()->first()[0];
+        $this->assertSame([$user->email], $mensagem['to']);
+        $this->assertSame(1, preg_match('/\b([0-9]{6})\b/', $mensagem['text'], $codigo));
+
+        $this->get(route('web.2fa'))->assertOk()->assertSee('e-mail do seu cadastro');
+        $this->get(route('web.home'))->assertRedirect(route('web.login'));
+        $this->from(route('web.2fa'))->post(route('web.2fa.resend'))
+            ->assertRedirect(route('web.2fa'))->assertSessionHas('erro');
+
+        $this->post(route('web.2fa.verify'), ['codigo' => $codigo[1]])
+            ->assertRedirect(route('web.home'))->assertSessionMissing('fluxo_2fa');
+        $this->assertAuthenticatedAs($user, 'web');
+        Http::assertSentCount(2);
+    }
+
+    public function test_login_api_em_ambiente_publicado_entrega_codigo_sem_expor_o_valor_na_resposta(): void
+    {
+        $this->configurarEmail();
+        $this->app->detectEnvironment(fn () => 'production');
+        $user = $this->usuarioComConta(['dois_fatores_ativo' => true]);
+
+        $login = $this->postJson("{$this->api}/login", ['email' => $user->email, 'password' => 'senha123'])
+            ->assertOk()->assertJsonPath('precisa_2fa', true)->assertJsonPath('codigo_teste', null)
+            ->assertJsonMissingPath('token')->assertJsonMissingPath('refresh_token');
+        $mensagem = Http::recorded()->first()[0];
+        $this->assertSame([$user->email], $mensagem['to']);
+        $this->assertSame(1, preg_match('/\b([0-9]{6})\b/', $mensagem['text'], $codigo));
+
+        $this->withToken($login->json('token_temporario'))
+            ->postJson("{$this->api}/2fa/validar", ['codigo' => $codigo[1]])
+            ->assertOk()->assertJsonStructure(['token', 'refresh_token']);
+    }
+
+    public function test_login_api_com_falha_de_entrega_nao_emite_token(): void
+    {
+        $this->configurarEmail(Http::sequence()->pushStatus(503));
+        $user = $this->usuarioComConta(['dois_fatores_ativo' => true]);
+
+        $this->postJson("{$this->api}/login", ['email' => $user->email, 'password' => 'senha123'])
+            ->assertStatus(503);
+
+        $this->assertFalse($user->tokens()->exists());
+        $this->assertFalse($user->codigosVerificacao()->exists());
+    }
+
+    public function test_app_reenvia_codigo_somente_com_token_pendente_e_valida_o_email_mais_recente(): void
+    {
+        $this->configurarEmail();
+        $user = $this->usuarioComConta(['dois_fatores_ativo' => true]);
+        $login = $this->postJson("{$this->api}/login", ['email' => $user->email, 'password' => 'senha123'])
+            ->assertOk()->assertJsonPath('precisa_2fa', true);
+        $anterior = $user->codigosVerificacao()->firstOrFail();
+
+        $this->withToken($login->json('token_temporario'))->postJson("{$this->api}/2fa/reenviar")
+            ->assertOk()->assertJsonMissingPath('codigo_teste')->assertJsonStructure(['expira_em']);
+        $this->assertNotNull($anterior->refresh()->utilizado_em);
+
+        Http::assertSentCount(2);
+        $mensagem = Http::recorded()->last()[0];
+        $this->assertSame([$user->email], $mensagem['to']);
+        $this->assertSame(1, preg_match('/\b([0-9]{6})\b/', $mensagem['text'], $codigo));
+
+        $sessao = $this->postJson("{$this->api}/2fa/validar", ['codigo' => $codigo[1]])->assertOk()->json('token');
+        $this->app['auth']->forgetGuards();
+        $this->withToken($sessao)->postJson("{$this->api}/2fa/reenviar")->assertForbidden();
     }
 
     public function test_codigo_nao_pode_ser_reutilizado_e_nao_e_sha256_reversivel(): void

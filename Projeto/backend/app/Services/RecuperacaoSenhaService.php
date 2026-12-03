@@ -63,20 +63,18 @@ class RecuperacaoSenhaService
         $candidatosTelefone = [$digitos];
         if (str_starts_with($digitos, '55') && strlen($digitos) >= 12) {
             $candidatosTelefone[] = substr($digitos, 2);
+            $candidatosTelefone[] = '+'.$digitos;
         } elseif (strlen($digitos) === 10 || strlen($digitos) === 11) {
             $candidatosTelefone[] = '55'.$digitos;
+            $candidatosTelefone[] = '+55'.$digitos;
         }
 
-        $chavePix = ChavePix::whereIn('tipo_chave', [
-            ChavePix::TIPO_TELEFONE,
-            ChavePix::TIPO_CPF,
-            ChavePix::TIPO_CNPJ,
-        ])
+        $chavesPix = ChavePix::where('tipo_chave', ChavePix::TIPO_TELEFONE)
             ->whereIn('valor_chave', array_unique($candidatosTelefone))
             ->where('status', ChavePix::STATUS_ATIVA)
-            ->first();
+            ->limit(2)->get();
 
-        return $chavePix?->conta;
+        return $chavesPix->count() === 1 ? $chavesPix->first()->conta : null;
     }
 
     public function solicitarPorIdentificador(string $identificador, ?string $motivo = null): void

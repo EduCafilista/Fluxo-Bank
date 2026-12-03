@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Exceptions\RegraDeNegocioException;
+use App\Models\Cartao;
 use App\Models\ChamadoSuporte;
+use App\Models\Transacao;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 class ChamadoSuporteService
 {
@@ -22,6 +25,37 @@ class ChamadoSuporteService
                 'status' => ChamadoSuporte::STATUS_ABERTO,
             ]);
             $chamado->registrarHistorico('ABERTURA', $autor, $dados['mensagem']);
+            $chamado->save();
+
+            return $chamado;
+        });
+    }
+
+    public function contestarCompra(User $autor, Cartao $cartao, int $compraId, string $motivo): ChamadoSuporte
+    {
+        $motivo = Validator::make(['motivo' => trim($motivo)], ['motivo' => 'required|string|max:2000'])->validate()['motivo'];
+
+        return DB::transaction(function () use ($autor, $cartao, $compraId, $motivo) {
+            abort_unless($cartao->conta()->where('user_id', $autor->id)->exists(), 404, 'Cartão não encontrado.');
+            $compra = DB::table('compras_debito_simuladas')->where('cartao_id', $cartao->id)
+                ->where('id', $compraId)->lockForUpdate()->first();
+            abort_unless($compra, 404, 'Compra não encontrada neste cartão.');
+
+            $existente = $autor->chamados()->where('compra_debito_id', $compraId)->first();
+            if ($existente) {
+                return $existente;
+            }
+            if (Transacao::whereKey($compra->transacao_id)->value('status') !== Transacao::STATUS_EFETIVADA) {
+                throw new RegraDeNegocioException('Somente compras efetivadas podem ser contestadas.', 409);
+            }
+
+            $chamado = new ChamadoSuporte([
+                'user_id' => $autor->id, 'conta_id' => $cartao->conta_id, 'cartao_id' => $cartao->id,
+                'compra_debito_id' => $compraId, 'tipo' => ChamadoSuporte::TIPO_SUPORTE,
+                'assunto' => Str::limit("Contestação da compra #{$compraId} · {$compra->estabelecimento}", 120),
+                'mensagem' => $motivo, 'status' => ChamadoSuporte::STATUS_ABERTO,
+            ]);
+            $chamado->registrarHistorico('ABERTURA', $autor, $motivo);
             $chamado->save();
 
             return $chamado;

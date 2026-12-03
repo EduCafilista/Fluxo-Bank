@@ -20,9 +20,14 @@ class CadastroController extends Controller
 
         $request->merge([
             'tipo_cliente' => $tipo,
-            'cpf' => preg_replace('/\D/', '', (string) $request->input('cpf')),
-            'cnpj' => preg_replace('/\D/', '', (string) $request->input('cnpj')),
+            'cpf' => preg_replace('/[.\s-]/', '', (string) $request->input('cpf')),
+            'cnpj' => preg_replace('~[./\s-]~', '', (string) $request->input('cnpj')),
         ]);
+
+        $request->validate([
+            'tipo_cliente' => ['required', Rule::in([Cliente::TIPO_PF, Cliente::TIPO_PJ])],
+            'password_confirmation' => 'sometimes|required|string|same:password',
+        ], ['password_confirmation.same' => 'As senhas precisam ser iguais.']);
 
         if ($tipo === Cliente::TIPO_PJ) {
             return $this->cadastrarPj($request);

@@ -19,6 +19,7 @@ public class SessionManager {
     public String getToken() { return prefs.getString(KEY_TOKEN, null); }
     public void saveTempToken(String token) { prefs.edit().putString(KEY_TEMP, token).apply(); }
     public String getTempToken() { return prefs.getString(KEY_TEMP, null); }
+    public void clearTempToken() { prefs.edit().remove(KEY_TEMP).apply(); }
     public boolean isLogged() { return getToken() != null; }
     public void clear() { prefs.edit().clear().apply(); }
 }

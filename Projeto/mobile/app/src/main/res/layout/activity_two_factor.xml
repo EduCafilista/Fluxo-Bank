@@ -3,8 +3,12 @@
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:padding="24dp" android:gravity="center_vertical">
 
-    <TextView android:id="@+id/tvInfo" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textSize="16sp" android:layout_marginBottom="16dp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Confirme seu acesso" android:textAppearance="@style/TextAppearance.Material3.HeadlineSmall" />
+
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Digite o código de 6 dígitos enviado ao e-mail do seu cadastro."
+        android:textSize="16sp" android:layout_marginTop="8dp" android:layout_marginBottom="16dp" />
 
     <com.google.android.material.textfield.TextInputLayout
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -15,11 +19,21 @@
     </com.google.android.material.textfield.TextInputLayout>
 
     <TextView android:id="@+id/tvErro" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="12dp" android:textColor="#B3261E" android:visibility="gone" />
+        android:layout_marginTop="12dp" android:textColor="?attr/colorError" android:accessibilityLiveRegion="polite" android:visibility="gone" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnValidar" android:layout_width="match_parent" android:layout_height="56dp"
         android:layout_marginTop="20dp" android:text="@string/validar" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnReenviar" style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Reenviar código por e-mail" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnVoltar" style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Voltar ao login" />
 
     <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal" android:layout_marginTop="16dp" android:visibility="gone" />

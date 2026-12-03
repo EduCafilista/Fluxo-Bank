@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\AssinaturaCartao;
 use App\Models\Cartao;
+use App\Models\ChamadoSuporte;
 use App\Services\AvisoViagemService;
 use App\Services\CartoesService;
+use App\Services\CentralAtendimentoService;
+use App\Services\CompraDebitoSimuladaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -32,11 +35,43 @@ class CartaoTest extends TestCase
         $cartaoId = $this->withHeaders($h)->postJson("{$this->api}/cartoes", ['modalidade' => 'CREDITO'])
             ->json('cartao.id');
 
-        $this->withHeaders($h)->postJson("{$this->api}/cartoes/{$cartaoId}/virtual")
+        $virtual = $this->withHeaders($h)->postJson("{$this->api}/cartoes/{$cartaoId}/virtual")
             ->assertCreated()
-            ->assertJsonPath('cartao.virtual.gerado_em', fn ($v) => $v !== null);
+            ->assertJsonPath('cartao.virtual.gerado_em', fn ($v) => $v !== null)
+            ->json('cartao.id');
+
+        $this->getJson("{$this->api}/cartoes/{$cartaoId}")
+            ->assertOk()->assertJsonPath('cartao.fisico.cartao_virtual_id', $virtual);
+        $this->getJson("{$this->api}/cartoes/{$virtual}")
+            ->assertOk()->assertJsonPath('cartao.fisico', null)->assertJsonStructure(['cartao' => ['virtual' => ['expira_em']]]);
 
         $this->assertDatabaseHas('cartoes_virtuais', ['cartao_fisico_id' => Cartao::find($cartaoId)->fisico->id]);
+    }
+
+    public function test_contestacao_e_vinculada_a_compra_do_titular_e_nao_repete_protocolo(): void
+    {
+        $user = $this->usuarioComConta([], 10000);
+        $outro = $this->usuarioComConta();
+        $cartao = app(CartoesService::class)->emitirFisico($user->conta, 'DEBITO');
+        $outroCartao = app(CartoesService::class)->emitirFisico($outro->conta, 'DEBITO');
+        app(CompraDebitoSimuladaService::class)->comprar($cartao, 2500, 'Mercado', 'contestacao-teste');
+
+        $url = "{$this->api}/cartoes/{$cartao->id}/compras";
+        $this->withHeaders($this->autenticarSem2fa($user));
+        $compra = $this->getJson($url)->assertOk()->assertJsonPath('compras.0.pode_contestar', true)->json('compras.0.id');
+        $dados = ['motivo' => 'Não reconheço esta compra.'];
+        $protocolo = $this->postJson("{$url}/{$compra}/contestar", $dados)
+            ->assertCreated()->assertJsonPath('chamado.tipo_descricao', 'Contestação de compra')->json('chamado.id');
+        $this->postJson("{$url}/{$compra}/contestar", $dados)->assertOk()->assertJsonPath('chamado.id', $protocolo);
+        $this->getJson($url)->assertOk()->assertJsonPath('compras.0.protocolo', $protocolo)
+            ->assertJsonPath('compras.0.pode_contestar', false);
+        $this->getJson("{$this->api}/chamados")->assertJsonPath('chamados.0.id', $protocolo);
+
+        $this->withHeaders($this->autenticarSem2fa($outro))->getJson($url)->assertNotFound();
+        $this->postJson("{$this->api}/cartoes/{$outroCartao->id}/compras/{$compra}/contestar", $dados)->assertNotFound();
+        $this->assertSame(7500, $user->conta->saldo());
+        $this->assertSame(1, ChamadoSuporte::where('compra_debito_id', $compra)->count());
+        $this->assertSame(1, app(CentralAtendimentoService::class)->totais('CONTESTACAO_COMPRA')['pendentes']);
     }
 
     public function test_nao_permite_gerar_segundo_cartao_virtual_para_mesmo_fisico(): void

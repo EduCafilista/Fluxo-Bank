@@ -12,7 +12,8 @@ class ChamadoSuporteResource extends JsonResource
     {
         return [
             'id' => $this->id, 'user_id' => $this->user_id, 'conta_id' => $this->conta_id,
-            'cartao_id' => $this->cartao_id, 'tipo' => $this->tipo, 'tipo_descricao' => $this->rotuloTipo(),
+            'cartao_id' => $this->cartao_id, 'compra_debito_id' => $this->compra_debito_id,
+            'tipo' => $this->tipo, 'tipo_descricao' => $this->rotuloTipo(),
             'assunto' => $this->assunto, 'mensagem' => $this->mensagem,
             'status' => $this->status, 'status_descricao' => $this->rotuloStatus(),
             'decisao' => $this->decisao, 'resposta' => $this->resposta,

@@ -38,7 +38,7 @@ class ChamadoSuporte extends Model
 
     protected $fillable = [
         'user_id', 'assunto', 'mensagem', 'status', 'resposta',
-        'atendente_id', 'respondido_em', 'tipo', 'conta_id', 'cartao_id',
+        'atendente_id', 'respondido_em', 'tipo', 'conta_id', 'cartao_id', 'compra_debito_id',
         'dados_atuais', 'dados_solicitados', 'decisao', 'decidida_por', 'decidida_em', 'historico',
     ];
 
@@ -66,6 +66,10 @@ class ChamadoSuporte extends Model
 
     public function rotuloTipo(): string
     {
+        if ($this->compra_debito_id !== null) {
+            return 'Contestação de compra';
+        }
+
         return self::rotulosTipos()[$this->tipo ?? self::TIPO_SUPORTE] ?? 'Solicitação';
     }
 

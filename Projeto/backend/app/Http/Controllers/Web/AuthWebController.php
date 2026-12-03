@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CadastroWebRequest;
+use App\Models\CodigoVerificacao;
 use App\Models\User;
 use App\Services\AuthService;
 use App\Services\CadastroService;
@@ -29,10 +30,9 @@ class AuthWebController extends Controller
         $resultado = $servico->login($dados['email'], $dados['password']);
 
         if ($resultado['precisa_2fa']) {
+            $request->session()->regenerate();
             $request->session()->put('fluxo_2fa', [
-                'email' => $dados['email'],
                 'token' => $resultado['token_temporario'],
-                'expira_em' => $resultado['expira_em'] ?? null,
             ]);
 
             return redirect()->route('web.2fa');
@@ -45,7 +45,7 @@ class AuthWebController extends Controller
 
     public function twoFactorPage(Request $request)
     {
-        if (! $request->session()->has('fluxo_2fa')) {
+        if (! $this->usuarioComVerificacaoPendente($request)) {
             return redirect()->route('web.login');
         }
 
@@ -54,27 +54,12 @@ class AuthWebController extends Controller
 
     public function twoFactorVerify(Request $request, AuthService $servico): RedirectResponse
     {
-        $dados = $request->validate(['codigo' => 'required|digits:6']);
-        $pendente = $request->session()->get('fluxo_2fa');
-        if (! is_array($pendente) || ! isset($pendente['token'])) {
+        $user = $this->usuarioComVerificacaoPendente($request);
+        if (! $user) {
             return redirect()->route('web.login')->with('erro', 'Entre novamente para verificar sua conta.');
         }
-        $token = PersonalAccessToken::findToken($pendente['token']);
-        if (! $token || ! $token->can('2fa:pendente') || $token->expires_at?->isPast()) {
-            $request->session()->forget('fluxo_2fa');
-
-            return redirect()->route('web.login')->with('erro', 'Código expirado. Faça login novamente.');
-        }
-        /** @var User $user */
-        $user = $token->tokenable;
-        if (! $user instanceof User) {
-            $request->session()->forget('fluxo_2fa');
-
-            return redirect()->route('web.login');
-        }
-        $user->withAccessToken($token);
+        $dados = $request->validate(['codigo' => 'required|digits:6']);
         $resultado = $servico->validarSegundoFator($user, $dados['codigo']);
-        $request->session()->forget('fluxo_2fa');
         $this->iniciarSessao($request, $user, $resultado['token']);
 
         return redirect()->route('web.home')->with('sucesso', 'Verificação concluída.');
@@ -82,19 +67,30 @@ class AuthWebController extends Controller
 
     public function twoFactorResend(Request $request, Servico2FA $servico): RedirectResponse
     {
-        $pendente = $request->session()->get('fluxo_2fa');
-        if (! is_array($pendente) || ! isset($pendente['token'])) {
+        $usuario = $this->usuarioComVerificacaoPendente($request);
+        if (! $usuario) {
             return redirect()->route('web.login')->with('erro', 'Faça login novamente.');
         }
-        $token = PersonalAccessToken::findToken($pendente['token']);
-        if (! $token || ! $token->can('2fa:pendente') || $token->expires_at?->isPast()) {
-            $request->session()->forget('fluxo_2fa');
-            return redirect()->route('web.login')->with('erro', 'Sessão expirada. Faça login novamente.');
+        $servico->gerar($usuario, CodigoVerificacao::FINALIDADE_LOGIN);
+
+        return redirect()->route('web.2fa')->with('sucesso', 'Um novo código foi enviado para seu e-mail.');
+    }
+
+    private function usuarioComVerificacaoPendente(Request $request): ?User
+    {
+        $segredo = $request->session()->get('fluxo_2fa.token');
+        $token = is_string($segredo) ? PersonalAccessToken::findToken($segredo) : null;
+        $usuario = $token?->tokenable;
+
+        if ($usuario instanceof User && $usuario->dois_fatores_ativo
+            && in_array('2fa:pendente', $token->abilities ?? [], true)
+            && $token->expires_at?->isFuture()) {
+            return $usuario->withAccessToken($token);
         }
-        $usuario = $token->tokenable;
-        abort_unless($usuario instanceof User && $usuario->dois_fatores_ativo, 403);
-        $servico->gerar($usuario, \App\Models\CodigoVerificacao::FINALIDADE_LOGIN);
-        return back()->with('sucesso', 'Um novo código foi enviado para seu e-mail.');
+
+        $request->session()->forget('fluxo_2fa');
+
+        return null;
     }
 
     public function registrationPage()
@@ -164,6 +160,7 @@ class AuthWebController extends Controller
 
     private function iniciarSessao(Request $request, User $user, string $token): void
     {
+        $request->session()->forget('fluxo_2fa');
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
         $request->session()->put('fluxo_api_token', $token);

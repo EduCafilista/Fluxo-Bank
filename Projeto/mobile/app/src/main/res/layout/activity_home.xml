@@ -18,6 +18,9 @@
         <TextView android:id="@+id/tvConta" style="@style/Fluxo.Caption" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text=" " />
 
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnAbertura"
+            style="@style/Fluxo.Button.Outline" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:visibility="gone" />
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:indeterminate="true" android:visibility="gone"
