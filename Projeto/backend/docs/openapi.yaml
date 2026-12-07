@@ -609,7 +609,7 @@ paths:
   /api/v1/cartoes:
     get:
       tags: [Cartões]
-      summary: Lista os cartões liberados, as modalidades disponíveis e os pedidos de emissão pendentes
+      summary: Lista cartões emitidos, incluindo cancelados, modalidades disponíveis e emissões pendentes
       responses:
         '200': {description: OK}
     post:
@@ -637,7 +637,16 @@ paths:
       parameters:
         - {in: path, name: id, required: true, schema: {type: integer}}
       responses:
-        '200': {description: Dados do cartão}
+        '200': {description: Dados do cartão e indicador pode_cancelar}
+        '404': {description: Cartão inexistente ou de outro titular}
+    delete:
+      tags: [Cartões]
+      summary: Cancela definitivamente um cartão do titular
+      description: O cancelamento do físico também cancela os virtuais vinculados. Compras e contestações permanecem acessíveis no histórico. Repetir o pedido retorna o cartão cancelado.
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      responses:
+        '200': {description: Mensagem de confirmação e dados do cartão com status CANCELADO}
         '404': {description: Cartão inexistente ou de outro titular}
 
   /api/v1/cartoes/{id}/compras:

@@ -79,6 +79,9 @@ public interface ApiService {
     @GET("cartoes/{id}")
     Call<JsonObject> cartao(@Path("id") long id);
 
+    @DELETE("cartoes/{id}")
+    Call<JsonElement> cancelarCartao(@Path("id") long id);
+
     @POST("cartoes/{id}/dados-virtuais")
     Call<JsonObject> dadosVirtuais(@Path("id") long id, @Body Map<String, String> body);
 

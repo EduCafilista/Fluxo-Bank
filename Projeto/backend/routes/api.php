@@ -102,6 +102,7 @@ Route::middleware(['auth:sanctum', ApenasAberturaAprovada::class, '2fa.concluido
     Route::get('/cartoes', [CartaoController::class, 'index'])->name('cartoes.index');
     Route::post('/cartoes', [CartaoController::class, 'store'])->name('cartoes.store');
     Route::get('/cartoes/{cartao}', [CartaoController::class, 'show'])->name('cartoes.show');
+    Route::delete('/cartoes/{cartao}', [CartaoController::class, 'cancelar'])->name('cartoes.cancelar');
     Route::post('/cartoes/{cartao}/dados-virtuais', [CartaoController::class, 'dadosVirtuais'])
         ->withoutMiddleware('idempotencia')->middleware('throttle:5,1,dados-cartao:')->name('cartoes.dados-virtuais');
     Route::get('/cartoes/{cartao}/compras', [CartaoController::class, 'compras'])->name('cartoes.compras.index');

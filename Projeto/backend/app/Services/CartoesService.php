@@ -6,7 +6,9 @@ use App\Exceptions\RegraDeNegocioException;
 use App\Models\Cartao;
 use App\Models\CartaoFisico;
 use App\Models\CartaoVirtual;
+use App\Models\ChamadoSuporte;
 use App\Models\Conta;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -27,7 +29,7 @@ class CartoesService
         $virtual = $fisico?->cartaoVirtual;
 
         return $fisico && $cartao->ativo() && ! $cartao->expirado()
-            && (! $virtual || $virtual->expira_em->isPast() || $virtual->cartao?->status === Cartao::STATUS_CANCELADO);
+            && (! $virtual || $virtual->expira_em->isPast() || $virtual->cartao?->cancelado());
     }
 
     public function emitirFisico(Conta $conta, string $modalidade, ?string $enderecoEntrega = null, ?int $limiteCentavos = null): Cartao
@@ -166,21 +168,71 @@ class CartoesService
 
     public function bloqueio(Cartao $cartao, bool $bloquear): Cartao
     {
-        if ($cartao->status === Cartao::STATUS_CANCELADO || $cartao->expirado()) {
-            throw new RegraDeNegocioException('Cartão cancelado ou vencido não pode ser alterado.');
-        }
+        return DB::transaction(function () use ($cartao, $bloquear) {
+            $cartao = Cartao::query()->lockForUpdate()->findOrFail($cartao->id);
+            if ($cartao->cancelado() || $cartao->expirado()) {
+                throw new RegraDeNegocioException('Cartão cancelado ou vencido não pode ser alterado.');
+            }
 
-        $cartao->update(['status' => $bloquear ? Cartao::STATUS_BLOQUEADO : Cartao::STATUS_ATIVO]);
+            $cartao->update(['status' => $bloquear ? Cartao::STATUS_BLOQUEADO : Cartao::STATUS_ATIVO]);
 
-        app(AuditoriaService::class)->registrar(
-            'MOVIMENTACAO',
-            $bloquear ? 'CARTAO_BLOQUEADO' : 'CARTAO_DESBLOQUEADO',
-            ['cartao_id' => $cartao->id],
-            'cartoes',
-            (string) $cartao->id,
-        );
+            app(AuditoriaService::class)->registrar(
+                'MOVIMENTACAO',
+                $bloquear ? 'CARTAO_BLOQUEADO' : 'CARTAO_DESBLOQUEADO',
+                ['cartao_id' => $cartao->id],
+                'cartoes',
+                (string) $cartao->id,
+            );
 
-        return $cartao->refresh();
+            return $cartao;
+        });
+    }
+
+    public function cancelar(Cartao $cartao, User $titular): Cartao
+    {
+        return DB::transaction(function () use ($cartao, $titular) {
+            // Serializa o cancelamento com a emissão de virtuais e com novas compras.
+            $conta = $titular->conta()->lockForUpdate()->findOrFail($cartao->conta_id);
+            $cartao = $conta->cartoes()->with('fisico')->lockForUpdate()->findOrFail($cartao->id);
+            if ($cartao->cancelado()) {
+                return $cartao;
+            }
+
+            $cartoes = collect([$cartao]);
+            if ($cartao->fisico) {
+                $virtuais = $conta->cartoes()->where('status', '!=', Cartao::STATUS_CANCELADO)
+                    ->whereHas('virtual', fn ($query) => $query->where('cartao_fisico_id', $cartao->fisico->id))
+                    ->orderBy('id')->lockForUpdate()->get();
+                $cartoes = $cartoes->concat($virtuais);
+                $cartao->fisico->update(['permite_compras_online' => false]);
+            }
+
+            $auditoria = app(AuditoriaService::class);
+            foreach ($cartoes as $item) {
+                $item->update(['status' => Cartao::STATUS_CANCELADO]);
+                $auditoria->registrar('MOVIMENTACAO', 'CARTAO_CANCELADO',
+                    ['cartao_id' => $item->id, 'cartao_solicitado_id' => $cartao->id],
+                    'cartoes', (string) $item->id, $titular->id);
+            }
+
+            $solicitacoes = $titular->chamados()->where('conta_id', $conta->id)
+                ->whereIn('cartao_id', $cartoes->pluck('id'))
+                ->whereIn('tipo', [ChamadoSuporte::TIPO_EMISSAO_CARTAO, ChamadoSuporte::TIPO_LIMITE_CARTAO])
+                ->whereNull('decisao')->whereIn('status', [ChamadoSuporte::STATUS_ABERTO, ChamadoSuporte::STATUS_EM_ATENDIMENTO])
+                ->lockForUpdate()->get();
+            foreach ($solicitacoes as $pedido) {
+                $resposta = 'Solicitação encerrada porque o cartão vinculado foi cancelado.';
+                $agora = now();
+                $pedido->fill([
+                    'status' => ChamadoSuporte::STATUS_RESOLVIDO, 'decisao' => ChamadoSuporte::DECISAO_RECUSADA,
+                    'resposta' => $resposta, 'decidida_em' => $agora, 'respondido_em' => $agora,
+                ]);
+                $pedido->registrarHistorico(ChamadoSuporte::DECISAO_RECUSADA, $titular, $resposta);
+                $pedido->save();
+            }
+
+            return $cartao;
+        }, 3);
     }
 
     public function ajustarLimite(Cartao $cartao, int $novoLimiteCentavos): Cartao
@@ -202,15 +254,21 @@ class CartoesService
 
     public function definirComprasOnline(Cartao $cartao, bool $permitir): CartaoFisico
     {
-        $fisico = $cartao->fisico;
+        return DB::transaction(function () use ($cartao, $permitir) {
+            $cartao = Cartao::query()->lockForUpdate()->findOrFail($cartao->id);
+            $fisico = $cartao->fisico;
 
-        if (! $fisico) {
-            throw new RegraDeNegocioException('Somente o cartão físico possui a flag de compras on-line.');
-        }
+            if (! $fisico) {
+                throw new RegraDeNegocioException('Somente o cartão físico possui a flag de compras on-line.');
+            }
+            if ($cartao->cancelado()) {
+                throw new RegraDeNegocioException('Cartão cancelado não permite alterar compras on-line.');
+            }
 
-        $fisico->update(['permite_compras_online' => $permitir]);
+            $fisico->update(['permite_compras_online' => $permitir]);
 
-        return $fisico->refresh();
+            return $fisico;
+        });
     }
 
     private function numeroMascarado(): string

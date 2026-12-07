@@ -43,8 +43,8 @@
                             @if($chamado->pendente())
                                 <p class="request-result">{{ $chamado->tipo === 'EMISSAO_CARTAO' ? 'A emissão do cartão aguarda análise.' : 'Pedido em análise. A alteração ainda não foi aplicada.' }}</p>
                             @elseif($chamado->cartao_emitido_id)
-                                <p class="request-result">Cartão aprovado e disponível em Meus cartões.</p>
-                                <a class="btn btn-outline btn-sm" href="{{ route('web.cards') }}#cartao-{{ $chamado->cartao_emitido_id }}">Ver cartão liberado</a>
+                                <p class="request-result">Emissão do cartão aprovada.</p>
+                                <a class="btn btn-outline btn-sm" href="{{ route('web.cards') }}#cartao-{{ $chamado->cartao_emitido_id }}">Ver cartão</a>
                             @elseif($chamado->decisao === 'APROVADA')
                                 <p class="request-result">Pedido aprovado. A alteração foi aplicada em {{ $chamado->decidida_em?->format('d/m/Y H:i') ?? 'data não registrada' }}.</p>
                             @elseif($chamado->decisao === 'RECUSADA')

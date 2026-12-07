@@ -214,7 +214,14 @@ class BankActionController extends Controller
         $dados = $request->validate(['bloquear' => 'required|boolean']);
         $servico->bloqueio($this->cartaoDoCliente($request, $cartao), (bool) $dados['bloquear']);
 
-        return back()->with('sucesso', 'Status do cartão atualizado.');
+        return back()->with('sucesso', $dados['bloquear'] ? 'Cartão bloqueado.' : 'Cartão desbloqueado.');
+    }
+
+    public function cancelarCartao(Request $request, Cartao $cartao, CartoesService $servico): RedirectResponse
+    {
+        $servico->cancelar($cartao, $request->user('web'));
+
+        return redirect()->route('web.cards', ['historico' => 1])->with('sucesso', 'Cartão cancelado definitivamente.');
     }
 
     public function contestarCompraCartao(Request $request, Cartao $cartao, int $compra, ChamadoSuporteService $servico): RedirectResponse

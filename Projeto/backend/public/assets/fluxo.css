@@ -184,6 +184,13 @@
 .request-history .ticket-message { font-size: 12px; }
 .request-history + .hint { margin-top: 16px; }
 .info-box .text-link { white-space: normal; overflow-wrap: anywhere; }
+.page-heading + .info-box { margin-bottom: 20px; }
+.field-label { font-size: 12px; font-weight: 700; }
+.card-history > summary { color: var(--ink); cursor: pointer; font-weight: 750; padding-block: 6px; }
+.card-history > summary .pill { margin-inline-start: 6px; }
+.card-history-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.card-history-list .detail-item { gap: 12px; flex-wrap: wrap; scroll-margin-top: 85px; }
+.card-history-list li:target { background: var(--bg); }
 [id^="atendimento-"], #solicitar-cadastro, #protecao-conta, #encerrar-conta { scroll-margin-top: 20px; }
 @media (max-width: 720px) {
     .page-heading:has(> .btn) { flex-direction: column; align-items: flex-start; }

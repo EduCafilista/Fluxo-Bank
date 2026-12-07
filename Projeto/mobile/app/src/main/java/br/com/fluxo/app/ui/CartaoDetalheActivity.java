@@ -17,6 +17,7 @@ import com.google.gson.JsonObject;
 
 import java.util.Collections;
 
+import br.com.fluxo.app.R;
 import br.com.fluxo.app.data.ApiCallback;
 import br.com.fluxo.app.data.ApiClient;
 import br.com.fluxo.app.databinding.ActivityCartaoDetalheBinding;
@@ -42,6 +43,7 @@ public class CartaoDetalheActivity extends AppCompatActivity {
         setContentView(b.getRoot());
         BottomNav.setup(this, b.bottomNav, BottomNav.CARTOES);
         b.cartao.getRoot().setVisibility(View.GONE);
+        b.btnRecarregar.setOnClickListener(v -> recarregar());
         recarregar();
     }
 
@@ -52,14 +54,14 @@ public class CartaoDetalheActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 cartao = JsonUtil.objeto(body, "cartao");
                 if (CartaoView.id(cartao) == null) {
-                    erro("O cartão não está disponível.");
+                    erroAoCarregar("O cartão não está disponível.");
                     return;
                 }
                 carregando(false);
                 render();
             }
 
-            @Override public void onError(int code, String message) { erro(message); }
+            @Override public void onError(int code, String message) { erroAoCarregar(message); }
         });
     }
 
@@ -110,7 +112,8 @@ public class CartaoDetalheActivity extends AppCompatActivity {
             }
         }
         if (podeEditar) {
-            Ui.opcao(b.containerOpcoes, bloqueado ? "Desbloquear cartão" : "Bloquear cartão", null, v -> alternarBloqueio());
+            Ui.opcao(b.containerOpcoes, bloqueado ? "Desbloquear cartão" : "Bloquear cartão",
+                    bloqueado ? null : "Bloqueio temporário", v -> alternarBloqueio());
             if (limite != null) {
                 Ui.opcao(b.containerOpcoes, "Ajustar limite", "Aumentos passam por análise", v -> ajustarLimite());
             }
@@ -118,6 +121,23 @@ public class CartaoDetalheActivity extends AppCompatActivity {
                 Ui.opcao(b.containerOpcoes, "Compras on-line", online ? "Permitidas" : "Bloqueadas", v -> comprasOnline(online));
             }
         }
+        if (Boolean.TRUE.equals(JsonUtil.bool(cartao, "pode_cancelar"))) {
+            Ui.perigo(Ui.opcao(b.containerOpcoes, getString(R.string.cartao_cancelar),
+                    getString(R.string.cartao_cancelar_subtitulo), v -> confirmarCancelamento()));
+        }
+    }
+
+    private void confirmarCancelamento() {
+        int mensagem = CartaoView.virtual(cartao)
+                ? R.string.cartao_cancelar_virtual_mensagem : R.string.cartao_cancelar_fisico_mensagem;
+        AlertDialog dialogo = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.cartao_cancelar_titulo)
+                .setMessage(getString(mensagem, CartaoView.titulo(cartao)))
+                .setNegativeButton(R.string.voltar, null)
+                .setPositiveButton(R.string.cartao_cancelar_confirmar,
+                        (d, w) -> executar(ApiClient.get(this).cancelarCartao(id)))
+                .show();
+        dialogo.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(getColor(R.color.fluxo_debit));
     }
 
     private void gerarVirtual() {
@@ -267,7 +287,15 @@ public class CartaoDetalheActivity extends AppCompatActivity {
     private void carregando(boolean ativo) {
         Ui.carregando(b.progress, ativo);
         b.containerOpcoes.setVisibility(ativo ? View.GONE : View.VISIBLE);
+        b.btnRecarregar.setVisibility(View.GONE);
         if (ativo) Ui.erro(b.tvErro, null);
+    }
+
+    private void erroAoCarregar(String mensagem) {
+        if (isFinishing() || isDestroyed()) return;
+        erro(mensagem);
+        b.containerOpcoes.setVisibility(View.GONE);
+        b.btnRecarregar.setVisibility(View.VISIBLE);
     }
 
     private void erro(String mensagem) {

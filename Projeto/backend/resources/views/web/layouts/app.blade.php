@@ -97,11 +97,11 @@
     @endforeach
 </nav>
 <div class="sidebar-overlay" data-sidebar-overlay></div>
-<dialog id="action-confirm" class="confirm-dialog" aria-labelledby="confirm-title">
+<dialog id="action-confirm" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
   <div class="confirm-icon">@include('web.components.icon',['name'=>'shield'])</div>
   <h2 id="confirm-title">Confirme esta operação</h2>
   <p id="confirm-message">Confira os dados antes de continuar.</p>
-  <div class="form-actions"><button class="btn btn-muted" type="button" data-cancel-confirm>Cancelar</button><button class="btn btn-primary" type="button" data-accept-confirm>Sim, confirmar</button></div>
+  <div class="form-actions"><button class="btn btn-muted" type="button" data-cancel-confirm autofocus>Voltar</button><button class="btn btn-primary" type="button" data-accept-confirm>Sim, confirmar</button></div>
 </dialog>
 @stack('scripts')
 </body>

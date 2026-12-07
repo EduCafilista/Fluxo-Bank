@@ -11,13 +11,18 @@
                 $formato = $cartao->fisico ? 'físico' : 'virtual';
                 $ativo = $cartao->ativo();
                 $expirado = $cartao->expirado();
-                $virtualVinculado = $cartao->fisico?->cartaoVirtual?->cartao_id;
+                $virtualVinculado = $cartao->fisico?->cartaoVirtual?->cartao;
                 $pedidoVirtual = $pendentes->firstWhere('cartao_id', $cartao->id);
+                $referencia = 'Cartão '.$formato.' de '.mb_strtolower($modalidade).', final '.substr($cartao->numero_mascarado, -4);
+                $confirmacao = $referencia.'. O cancelamento é definitivo.';
+                if ($cartao->fisico) {
+                    $confirmacao .= ' Os cartões virtuais vinculados também serão cancelados.';
+                }
             @endphp
             <section class="panel" id="cartao-{{ $cartao->id }}">
                 <div class="panel-header">
                     <h2>Cartão de {{ mb_strtolower($modalidade) }} {{ $formato }}</h2>
-                    <span class="pill {{ $ativo && !$expirado ? 'green' : 'red' }}">{{ $expirado && $cartao->status !== 'CANCELADO' ? 'Expirado' : ucfirst(mb_strtolower($cartao->status)) }}</span>
+                    <span class="pill {{ $ativo && !$expirado ? 'green' : 'orange' }}">{{ $expirado ? 'Expirado' : ucfirst(mb_strtolower($cartao->status)) }}</span>
                 </div>
                 <div class="card-overview">
                     <div class="bank-card">
@@ -44,7 +49,7 @@
                 @if($cartao->modalidade === 'DEBITO')
                     <a class="btn btn-outline" href="{{ route('web.cards.purchases', $cartao) }}">Compras e contestações</a>
                 @endif
-                @if($cartao->status !== 'CANCELADO' && !$expirado)
+                @if(!$expirado)
                     <div class="card-manage">
                         <form method="post" action="{{ route('web.cards.block', $cartao) }}" data-confirm="Deseja alterar o bloqueio deste cartão?">
                             @csrf
@@ -52,8 +57,8 @@
                             <input type="hidden" name="bloquear" value="{{ $ativo ? 1 : 0 }}">
                             <button class="btn btn-outline btn-full" type="submit">{{ $ativo ? 'Bloquear cartão' : 'Desbloquear cartão' }}</button>
                         </form>
-                        @if($virtualVinculado)
-                            <a class="btn btn-outline btn-full" href="#cartao-{{ $virtualVinculado }}">Ver cartão virtual</a>
+                        @if($virtualVinculado && !$virtualVinculado->cancelado())
+                            <a class="btn btn-outline btn-full" href="#cartao-{{ $virtualVinculado->id }}">Ver cartão virtual</a>
                         @endif
                         @if($pedidoVirtual)
                             <a class="btn btn-outline btn-full" href="{{ route('web.support') }}">Virtual em análise · #{{ $pedidoVirtual->id }}</a>
@@ -88,12 +93,44 @@
                         <button class="btn btn-outline" type="submit">Enviar ajuste de limite</button>
                     </form>
                 @endif
+                <div class="form-actions">
+                    <form method="post" action="{{ route('web.cards.cancel', $cartao) }}"
+                        data-confirm="{{ $confirmacao }}" data-confirm-title="Cancelar cartão?"
+                        data-confirm-action="Cancelar definitivamente" data-confirm-danger>
+                        @csrf
+                        @method('DELETE')
+                        <button class="btn btn-danger" type="submit" aria-label="Cancelar {{ mb_strtolower($referencia) }}">Cancelar cartão</button>
+                    </form>
+                </div>
             </section>
         @empty
             <section class="panel">
-                @include('web.components.empty', ['icon' => 'card', 'heading' => 'Você ainda não tem cartões'])
+                @include('web.components.empty', ['icon' => 'card', 'heading' => $historico->isEmpty() ? 'Você ainda não tem cartões' : 'Todos os seus cartões foram cancelados'])
+                @if($modalidades)
+                    <a class="text-link" href="#new-card-title">Solicitar cartão físico →</a>
+                @endif
             </section>
         @endforelse
+
+        @if($historico->isNotEmpty())
+            <details class="panel card-history" @if(request()->boolean('historico')) open @endif>
+                <summary>Cartões cancelados <span class="pill red">{{ $historico->count() }}</span></summary>
+                <ul class="card-history-list">
+                    @foreach($historico as $cartao)
+                        <li class="detail-item" id="cartao-{{ $cartao->id }}">
+                            <div>
+                                <strong>{{ $cartao->fisico ? 'Físico' : 'Virtual' }} · {{ $cartao->modalidade === 'DEBITO' ? 'Débito' : 'Crédito' }}</strong>
+                                <div class="muted sm">Final {{ substr($cartao->numero_mascarado, -4) }}</div>
+                            </div>
+                            @if($cartao->modalidade === 'DEBITO')
+                                <a class="btn btn-outline btn-sm" href="{{ route('web.cards.purchases', $cartao) }}"
+                                    aria-label="Compras e contestações do cartão final {{ substr($cartao->numero_mascarado, -4) }}">Compras e contestações</a>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </details>
+        @endif
     </div>
 
     <div class="stack">

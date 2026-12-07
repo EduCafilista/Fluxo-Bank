@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.gson.JsonElement;
 
+import br.com.fluxo.app.R;
 import br.com.fluxo.app.data.ApiCallback;
 import br.com.fluxo.app.data.ApiClient;
 import br.com.fluxo.app.data.ContaResponse;
@@ -29,6 +30,8 @@ public class HomeActivity extends AppCompatActivity {
         setContentView(b.getRoot());
         BottomNav.setup(this, b.bottomNav, BottomNav.INICIO);
 
+        saldoVisivel = savedInstanceState == null || savedInstanceState.getBoolean("saldoVisivel", true);
+        mostrarSaldo();
         b.btnOlho.setOnClickListener(v -> { saldoVisivel = !saldoVisivel; mostrarSaldo(); });
         b.tilePix.setOnClickListener(v -> abrir(PixActivity.class));
         b.tileTransferir.setOnClickListener(v -> {
@@ -42,7 +45,12 @@ public class HomeActivity extends AppCompatActivity {
         b.tileLimites.setOnClickListener(v -> abrir(SegurancaActivity.class));
         b.tvVerTudo.setOnClickListener(v -> abrir(ExtratoActivity.class));
         b.btnAssinaturas.setOnClickListener(v -> abrir(AssinaturasActivity.class));
-        b.btnAbertura.setOnClickListener(v -> abrir(SolicitacoesActivity.class));
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putBoolean("saldoVisivel", saldoVisivel);
+        super.onSaveInstanceState(outState);
     }
 
     @Override
@@ -77,10 +85,6 @@ public class HomeActivity extends AppCompatActivity {
                     b.tvConta.setText(t);
                     boolean emAnalise = "EM_ANALISE".equals(r.conta.statusAbertura) || "PENDENTE".equals(r.conta.statusAbertura);
                     boolean recusada = "RECUSADA".equals(r.conta.statusAbertura);
-                    b.btnAbertura.setVisibility(emAnalise || recusada ? View.VISIBLE : View.GONE);
-                    if (emAnalise || recusada) {
-                        b.btnAbertura.setText("Abertura da conta · " + r.conta.aberturaDescricao());
-                    }
                     b.tileTransferir.setEnabled(!emAnalise && !recusada);
                     b.tileReceber.setEnabled(!emAnalise && !recusada);
                 }
@@ -139,6 +143,7 @@ public class HomeActivity extends AppCompatActivity {
         if (saldo < 0 && saldoVisivel) { b.tvSaldo.setText("R$ —"); }
         else b.tvSaldo.setText(saldoVisivel ? Formatters.moeda(saldo) : "R$ ••••••");
         b.btnOlho.setAlpha(saldoVisivel ? 1f : 0.5f);
+        b.btnOlho.setContentDescription(getString(saldoVisivel ? R.string.ocultar_saldo : R.string.mostrar_saldo));
     }
 
     private void encerrarSessaoLocal() {

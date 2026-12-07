@@ -16,6 +16,18 @@ class InterfaceClienteTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_inicio_oculta_aprovacao_e_abre_transferencia_na_modalidade_correta(): void
+    {
+        $titular = $this->usuarioComConta();
+        $this->autenticarWeb($titular);
+
+        $this->get(route('web.dashboard'))->assertOk()->assertSee('Saldo disponível')
+            ->assertDontSee('Abertura aprovada')->assertDontSee('Sua solicitação foi concluída')
+            ->assertSee(route('web.transferencia', ['tipo' => 'CONTA']));
+        $this->get(route('web.transferencia', ['tipo' => 'CONTA']))->assertOk()->assertSee('value="CONTA" checked', false);
+        $this->get(route('web.transferencia'))->assertOk()->assertSee('value="PIX" checked', false);
+    }
+
     public function test_estados_vazios_exibem_texto_e_catalogo_esta_disponivel_apos_migrar(): void
     {
         $this->autenticarWeb($this->usuarioComConta());
@@ -105,6 +117,25 @@ class InterfaceClienteTest extends TestCase
         $this->autenticarWeb($titular);
         $this->get(route('web.cards'))->assertOk()->assertSee('Cartão de débito físico')->assertSee('730,50')
             ->assertDontSee('Emissões em análise');
+    }
+
+    public function test_cancelamento_web_move_cartao_do_titular_para_o_historico(): void
+    {
+        $titular = $this->usuarioComConta();
+        $outro = $this->usuarioComConta();
+        $cartoes = app(CartoesService::class);
+        $fisico = $cartoes->emitirFisico($titular->conta, 'DEBITO');
+        $cartaoDeOutroTitular = $cartoes->emitirFisico($outro->conta, 'DEBITO');
+        $this->autenticarWeb($titular);
+
+        $this->get(route('web.cards'))->assertOk()->assertSee('Cancelar cartão')
+            ->assertSee('Os cartões virtuais vinculados também serão cancelados.');
+        $this->post(route('web.cards.cancel', $cartaoDeOutroTitular), ['_method' => 'DELETE'])->assertNotFound();
+        $destino = route('web.cards', ['historico' => 1]);
+        $this->post(route('web.cards.cancel', $fisico), ['_method' => 'DELETE'])
+            ->assertRedirect($destino)->assertSessionHas('sucesso', 'Cartão cancelado definitivamente.');
+        $this->get($destino)->assertOk()->assertSee('Cartões cancelados')->assertSee('Compras e contestações')
+            ->assertDontSee('Desbloquear cartão')->assertDontSee('Cancelar cartão');
     }
 
     public function test_edicao_e_exclusao_de_aviso_preservam_historico_na_web(): void

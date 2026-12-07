@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import br.com.fluxo.app.R;
 import br.com.fluxo.app.data.ApiCallback;
 import br.com.fluxo.app.data.ApiClient;
 import br.com.fluxo.app.databinding.ActivityCartoesBinding;
@@ -29,6 +30,7 @@ import br.com.fluxo.app.util.JsonUtil;
 public class CartoesActivity extends AppCompatActivity {
     private ActivityCartoesBinding b;
     private final List<String> modalidades = new ArrayList<>();
+    private boolean mostrarCancelados;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,7 +38,13 @@ public class CartoesActivity extends AppCompatActivity {
         b = ActivityCartoesBinding.inflate(getLayoutInflater());
         setContentView(b.getRoot());
         BottomNav.setup(this, b.bottomNav, BottomNav.CARTOES);
+        mostrarCancelados = savedInstanceState != null && savedInstanceState.getBoolean("mostrarCancelados");
         b.btnNovo.setOnClickListener(v -> escolherModalidade());
+        b.btnRecarregar.setOnClickListener(v -> listar());
+        b.btnCancelados.setOnClickListener(v -> {
+            mostrarCancelados = !mostrarCancelados;
+            atualizarHistorico();
+        });
     }
 
     @Override
@@ -45,9 +53,16 @@ public class CartoesActivity extends AppCompatActivity {
         listar();
     }
 
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putBoolean("mostrarCancelados", mostrarCancelados);
+        super.onSaveInstanceState(outState);
+    }
+
     private void listar() {
         Ui.carregando(b.progress, true);
         b.btnNovo.setEnabled(false);
+        b.btnRecarregar.setVisibility(View.GONE);
         Ui.erro(b.tvErro, null);
         ApiClient.get(this).cartoes().enqueue(new ApiCallback<JsonElement>() {
             @Override
@@ -62,10 +77,16 @@ public class CartoesActivity extends AppCompatActivity {
                 }
                 atualizarEmissao(resposta);
                 b.containerCartoes.removeAllViews();
+                b.containerCancelados.removeAllViews();
                 for (JsonElement e : JsonUtil.findArray(body)) {
                     if (!e.isJsonObject()) continue;
                     JsonObject cartao = e.getAsJsonObject();
                     if (CartaoView.id(cartao) == null) continue;
+                    if (CartaoView.cancelado(cartao)) {
+                        Ui.opcao(b.containerCancelados, CartaoView.titulo(cartao), CartaoView.status(cartao),
+                                v -> abrirDetalhe(cartao));
+                        continue;
+                    }
                     ItemCartaoBinding item = ItemCartaoBinding.inflate(getLayoutInflater(), b.containerCartoes, false);
                     CartaoView.bind(item, cartao);
                     item.cardRoot.setFocusable(true);
@@ -73,7 +94,9 @@ public class CartoesActivity extends AppCompatActivity {
                     item.cardRoot.setOnClickListener(v -> abrirDetalhe(cartao));
                     b.containerCartoes.addView(item.getRoot());
                 }
+                b.tvVazio.setText(b.containerCancelados.getChildCount() == 0 ? R.string.cartoes_vazio : R.string.cartoes_todos_cancelados);
                 b.tvVazio.setVisibility(b.containerCartoes.getChildCount() == 0 ? View.VISIBLE : View.GONE);
+                atualizarHistorico();
             }
 
             @Override
@@ -81,6 +104,14 @@ public class CartoesActivity extends AppCompatActivity {
                 fimComErro(message);
             }
         });
+    }
+
+    private void atualizarHistorico() {
+        int total = b.containerCancelados.getChildCount();
+        b.btnCancelados.setVisibility(total == 0 ? View.GONE : View.VISIBLE);
+        b.btnCancelados.setText(getString(mostrarCancelados
+                ? R.string.cartoes_cancelados_ocultar : R.string.cartoes_cancelados_mostrar, total));
+        b.containerCancelados.setVisibility(mostrarCancelados && total > 0 ? View.VISIBLE : View.GONE);
     }
 
     private void abrirDetalhe(JsonObject cartao) {
@@ -152,7 +183,7 @@ public class CartoesActivity extends AppCompatActivity {
     private void fimComErro(String mensagem) {
         if (isFinishing() || isDestroyed()) return;
         Ui.carregando(b.progress, false);
-        b.btnNovo.setEnabled(!modalidades.isEmpty());
+        b.btnRecarregar.setVisibility(View.VISIBLE);
         Ui.erro(b.tvErro, mensagem);
     }
 }

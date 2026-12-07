@@ -18,9 +18,6 @@
         <TextView android:id="@+id/tvConta" style="@style/Fluxo.Caption" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text=" " />
 
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnAbertura"
-            style="@style/Fluxo.Button.Outline" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:visibility="gone" />
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="12dp" android:indeterminate="true" android:visibility="gone"
@@ -35,9 +32,9 @@
                 android:orientation="horizontal" android:gravity="center_vertical">
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                     android:text="Saldo disponível" android:textColor="@color/fluxo_on_header_muted" android:textSize="13sp" />
-                <ImageView android:id="@+id/btnOlho" android:layout_width="26dp" android:layout_height="26dp"
-                    android:padding="2dp" android:src="@drawable/ic_eye" app:tint="#FFFFFF"
-                    android:contentDescription="Mostrar ou ocultar saldo"
+                <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/btnOlho" android:layout_width="48dp" android:layout_height="48dp"
+                    android:padding="12dp" android:scaleType="fitCenter" app:srcCompat="@drawable/ic_eye" app:tint="#FFFFFF"
+                    android:contentDescription="@string/ocultar_saldo"
                     android:background="?attr/selectableItemBackgroundBorderless" />
             </LinearLayout>
             <TextView android:id="@+id/tvSaldo" android:layout_width="wrap_content" android:layout_height="wrap_content"

@@ -30,6 +30,9 @@
             app:trackCornerRadius="4dp" app:indicatorColor="@color/fluxo_primary" app:trackColor="@color/fluxo_primary_soft" />
         <TextView android:id="@+id/tvErro" style="@style/Fluxo.Error"
             android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnRecarregar"
+            style="@style/Fluxo.Button.Outline" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/tentar_novamente" android:visibility="gone" />
 
         <LinearLayout android:id="@+id/containerOpcoes" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:layout_marginTop="20dp" />

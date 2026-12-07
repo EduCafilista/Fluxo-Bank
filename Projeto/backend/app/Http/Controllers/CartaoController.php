@@ -38,6 +38,7 @@ class CartaoController extends Controller
         $pendente = $this->solicitacoes->emissoesPendentes($request->user(), $cartao->conta)->firstWhere('cartao_id', $cartao->id);
 
         return response()->json(['cartao' => $this->formatar($cartao) + [
+            'pode_cancelar' => ! $cartao->cancelado(),
             'pode_solicitar_virtual' => $cartao->conta->podeDebitar() && $this->cartoes->virtualDisponivel($cartao) && ! $pendente,
             'pode_consultar_dados' => $cartao->virtual && $cartao->conta->podeDebitar() && $cartao->ativo() && ! $cartao->expirado(),
             'protocolo_virtual_pendente' => $pendente?->id,
@@ -121,6 +122,16 @@ class CartaoController extends Controller
         return response()->json([
             'mensagem' => $dados['bloquear'] ? 'Cartão bloqueado.' : 'Cartão desbloqueado.',
             'cartao' => $this->formatar($cartao->load(['fisico', 'virtual'])),
+        ]);
+    }
+
+    public function cancelar(Request $request, Cartao $cartao): JsonResponse
+    {
+        $cartao = $this->cartoes->cancelar($cartao, $request->user());
+
+        return response()->json([
+            'mensagem' => 'Cartão cancelado definitivamente.',
+            'cartao' => $this->formatar($cartao->load(['fisico.cartaoVirtual', 'virtual'])),
         ]);
     }
 

@@ -68,6 +68,11 @@ class Cartao extends Model
         return $this->status === self::STATUS_ATIVO;
     }
 
+    public function cancelado(): bool
+    {
+        return $this->status === self::STATUS_CANCELADO;
+    }
+
     public function expirado(): bool
     {
         $expiraEm = $this->virtual?->expira_em;

@@ -80,7 +80,8 @@ class SolicitacaoAberturaWebTest extends TestCase
         $this->assertSame(Conta::ABERTURA_APROVADA, $conta->refresh()->status_abertura);
 
         $this->sessaoWeb($cliente);
-        $this->get(route('web.dashboard'))->assertOk()->assertSee('Abertura aprovada');
+        $this->get(route('web.dashboard'))->assertOk()->assertDontSee('Abertura aprovada');
+        $this->get(route('web.support'))->assertOk()->assertSee('A abertura da sua conta foi aprovada.');
     }
 
     public function test_recusa_conclui_pedido_preserva_motivo_e_bloqueia_acesso_do_cliente(): void

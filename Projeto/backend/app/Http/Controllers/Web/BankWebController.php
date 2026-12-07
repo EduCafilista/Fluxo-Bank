@@ -72,7 +72,10 @@ class BankWebController extends Controller
 
     public function transferencia(Request $request)
     {
-        return view('web.customer.transfer', ['conta' => $this->conta($request)]);
+        return view('web.customer.transfer', [
+            'conta' => $this->conta($request),
+            'tipoDestino' => $request->query('tipo') === 'CONTA' ? 'CONTA' : 'PIX',
+        ]);
     }
 
     public function confirmarTransferencia(Request $request)
@@ -141,8 +144,9 @@ class BankWebController extends Controller
                 && $cartao->ativo()
                 && ! $cartao->expirado())
             : collect();
+        [$historico, $cartoes] = $cartoes->partition(fn (Cartao $cartao) => $cartao->cancelado());
 
-        return view('web.customer.cards', compact('conta', 'cartoes', 'cartoesSimulacao', 'pendentes', 'modalidades', 'virtuaisDisponiveis'));
+        return view('web.customer.cards', compact('conta', 'cartoes', 'historico', 'cartoesSimulacao', 'pendentes', 'modalidades', 'virtuaisDisponiveis'));
     }
 
     public function dadosCartaoVirtual(Request $request, Cartao $cartao)

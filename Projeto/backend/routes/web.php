@@ -81,6 +81,7 @@ Route::middleware([WebAuthenticated::class, ContextoAuditoria::class, 'throttle:
         Route::get('/comprovantes/{transacao}', [BankWebController::class, 'comprovante'])->name('receipt');
         Route::get('/cartoes', [BankWebController::class, 'cartoes'])->name('cards');
         Route::post('/cartoes', [BankActionController::class, 'emitirCartao'])->name('cards.store');
+        Route::delete('/cartoes/{cartao}', [BankActionController::class, 'cancelarCartao'])->name('cards.cancel');
         Route::post('/cartoes/{cartao}/virtual', [BankActionController::class, 'gerarVirtual'])->name('cards.virtual');
         Route::get('/cartoes/{cartao}/dados-virtuais', [BankWebController::class, 'dadosCartaoVirtual'])->name('cards.virtual-data');
         Route::post('/cartoes/{cartao}/dados-virtuais', [BankActionController::class, 'revelarCartaoVirtual'])

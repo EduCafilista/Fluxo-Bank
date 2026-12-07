@@ -16,7 +16,7 @@
 
         <TextView android:id="@+id/tvTitulo" style="@style/Fluxo.Title"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:text="Meus Cartões" />
+            android:layout_marginTop="8dp" android:text="Meus cartões" />
         <TextView android:id="@+id/tvSubtitulo" style="@style/Fluxo.Subtitle"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="4dp" android:text="Toque em um cartão para ver os dados e as ações disponíveis." />
@@ -27,23 +27,33 @@
             app:trackCornerRadius="4dp" app:indicatorColor="@color/fluxo_primary" app:trackColor="@color/fluxo_primary_soft" />
         <TextView android:id="@+id/tvErro" style="@style/Fluxo.Error"
             android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnRecarregar"
+            style="@style/Fluxo.Button.Outline" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/tentar_novamente" android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnNovo" style="@style/Fluxo.Button.Outline" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Solicitar cartão físico" />
+        <TextView android:id="@+id/tvEmissao" style="@style/Fluxo.Caption"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:visibility="gone" />
+
+        <LinearLayout android:id="@+id/containerPendentes" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp" />
 
         <LinearLayout android:id="@+id/containerCartoes" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:layout_marginTop="20dp" />
 
         <TextView android:id="@+id/tvVazio" style="@style/Fluxo.Subtitle"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:text="Você ainda não tem cartões liberados." android:visibility="gone" />
+            android:layout_marginTop="12dp" android:text="@string/cartoes_vazio" android:visibility="gone" />
 
-        <LinearLayout android:id="@+id/containerPendentes" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="12dp" />
-
-        <TextView android:id="@+id/tvEmissao" style="@style/Fluxo.Caption"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:visibility="gone" />
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnNovo" style="@style/Fluxo.Button.Outline" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="20dp" android:text="Solicitar novo cartão" />
+            android:id="@+id/btnCancelados" style="@style/Fluxo.Button.Outline" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone" />
+        <LinearLayout android:id="@+id/containerCancelados" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical"
+            android:layout_marginTop="8dp" android:visibility="gone" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

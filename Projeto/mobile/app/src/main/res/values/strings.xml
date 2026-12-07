@@ -36,4 +36,18 @@
     <string name="aguarde">Conectando… a primeira chamada pode levar até 1 minuto.</string>
     <string name="continuar">Continuar</string>
     <string name="cancelar">Cancelar</string>
+    <string name="voltar">Voltar</string>
+    <string name="tentar_novamente">Tentar novamente</string>
+    <string name="ocultar_saldo">Ocultar saldo</string>
+    <string name="mostrar_saldo">Mostrar saldo</string>
+    <string name="cartao_cancelar">Cancelar cartão</string>
+    <string name="cartao_cancelar_titulo">Cancelar cartão?</string>
+    <string name="cartao_cancelar_subtitulo">Cancelamento definitivo</string>
+    <string name="cartao_cancelar_confirmar">Cancelar definitivamente</string>
+    <string name="cartao_cancelar_virtual_mensagem">%1$s. O cancelamento é definitivo. As compras anteriores ficam no histórico.</string>
+    <string name="cartao_cancelar_fisico_mensagem">%1$s. O cancelamento é definitivo e inclui os cartões virtuais vinculados. As compras anteriores ficam no histórico.</string>
+    <string name="cartoes_cancelados_mostrar">Cartões cancelados (%1$d)</string>
+    <string name="cartoes_cancelados_ocultar">Ocultar cartões cancelados (%1$d)</string>
+    <string name="cartoes_todos_cancelados">Todos os seus cartões foram cancelados.</string>
+    <string name="cartoes_vazio">Você ainda não tem cartões.</string>
 </resources>

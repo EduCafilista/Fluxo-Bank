@@ -95,6 +95,7 @@ class CartaoTest extends TestCase
         $this->withHeaders($this->autenticarSem2fa($user));
         $this->postJson("{$url}-simuladas", ['estabelecimento' => 'Mercado', 'valor_centavos' => 2501], ['Idempotency-Key' => 'acima-do-limite'])
             ->assertUnprocessable()->assertJsonPath('erro', 'A compra ultrapassa o limite atual deste cartão.');
+        $this->deleteJson("{$this->api}/cartoes/{$cartao->id}")->assertOk();
         $compra = $this->getJson($url)->assertOk()->assertJsonPath('compras.0.pode_contestar', true)->json('compras.0.id');
         $dados = ['motivo' => 'Não reconheço esta compra.'];
         $protocolo = $this->postJson("{$url}/{$compra}/contestar", $dados)
@@ -109,6 +110,57 @@ class CartaoTest extends TestCase
         $this->assertSame(7500, $user->conta->saldo());
         $this->assertSame(1, ChamadoSuporte::where('compra_debito_id', $compra)->count());
         $this->assertSame(1, app(CentralAtendimentoService::class)->totais('CONTESTACAO_COMPRA')['pendentes']);
+    }
+
+    public function test_cancelar_fisico_bloqueado_cancela_virtuais_e_preserva_o_estado_ao_repetir(): void
+    {
+        config(['services.fluxo.simulacoes_financeiras' => true]);
+        $titular = $this->usuarioComConta([], 10000);
+        $servico = app(CartoesService::class);
+        $fisico = $servico->emitirFisico($titular->conta, 'DEBITO');
+        $virtualAntigo = $servico->gerarVirtual($fisico);
+        $virtualAntigo->virtual->update(['expira_em' => now()->subDay()]);
+        $virtual = $servico->gerarVirtual($fisico);
+        $servico->definirComprasOnline($fisico, true);
+        $servico->bloqueio($fisico, true);
+
+        $url = "{$this->api}/cartoes/{$fisico->id}";
+        $this->withHeaders($this->autenticarSem2fa($this->usuarioComConta()))->deleteJson($url)->assertNotFound();
+        $this->withHeaders($this->autenticarSem2fa($titular))->getJson($url)->assertJsonPath('cartao.pode_cancelar', true);
+        $this->patchJson("{$url}/limite", ['limite_centavos' => 10000])->assertOk();
+        $pedido = $this->patchJson("{$url}/limite", ['limite_centavos' => 15000])->assertAccepted()->json('solicitacao.id');
+
+        $this->deleteJson($url)->assertOk()->assertJsonPath('cartao.status', 'CANCELADO')
+            ->assertJsonPath('cartao.fisico.permite_compras_online', false);
+        $this->deleteJson($url)->assertOk()->assertJsonPath('cartao.status', 'CANCELADO');
+        $this->getJson($url)->assertOk()->assertJsonPath('cartao.pode_cancelar', false);
+        $this->assertSame(Cartao::STATUS_CANCELADO, $virtualAntigo->refresh()->status);
+        $this->assertSame(Cartao::STATUS_CANCELADO, $virtual->refresh()->status);
+        $this->assertDatabaseCount('cartoes', 3);
+        $this->assertSame(3, DB::table('logs_auditoria')->where('operacao', 'CARTAO_CANCELADO')->count());
+        $this->assertFalse(ChamadoSuporte::findOrFail($pedido)->pendente());
+        $this->patchJson("{$url}/bloqueio", ['bloquear' => false])->assertUnprocessable();
+        $this->patchJson("{$url}/compras-online", ['permitir' => true])->assertUnprocessable();
+        $this->patchJson("{$url}/limite", ['limite_centavos' => 1000])->assertUnprocessable();
+        $this->postJson("{$this->api}/cartoes/{$virtual->id}/compras-simuladas", ['valor_centavos' => 1000, 'estabelecimento' => 'Mercado'],
+            ['Idempotency-Key' => 'cartao-cancelado'])->assertUnprocessable();
+        $this->postJson("{$this->api}/cartoes", ['modalidade' => 'DEBITO'])->assertAccepted();
+    }
+
+    public function test_cancelar_so_o_virtual_libera_novo_pedido_e_preserva_o_fisico(): void
+    {
+        $titular = $this->usuarioComConta();
+        $servico = app(CartoesService::class);
+        $fisico = $servico->emitirFisico($titular->conta, 'DEBITO');
+        $virtual = $servico->gerarVirtual($fisico);
+        $url = "{$this->api}/cartoes/{$virtual->id}";
+
+        $this->withHeaders($this->autenticarSem2fa($titular))->deleteJson($url)
+            ->assertOk()->assertJsonPath('cartao.status', 'CANCELADO');
+        $this->postJson("{$url}/dados-virtuais", ['current_password' => 'senha123'])->assertConflict();
+        $this->getJson("{$this->api}/cartoes/{$fisico->id}")->assertOk()->assertJsonPath('cartao.status', 'ATIVO')
+            ->assertJsonPath('cartao.pode_solicitar_virtual', true);
+        $this->postJson("{$this->api}/cartoes/{$fisico->id}/virtual")->assertAccepted();
     }
 
     public function test_nao_permite_gerar_segundo_cartao_virtual_para_mesmo_fisico(): void

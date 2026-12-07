@@ -389,7 +389,7 @@ class SolicitacaoContaService
 
     private function validarLimiteCartao(Cartao $cartao, int $limite): void
     {
-        if ($cartao->status === Cartao::STATUS_CANCELADO || $cartao->expirado()) {
+        if ($cartao->cancelado() || $cartao->expirado()) {
             throw new RegraDeNegocioException('Cartão cancelado ou vencido não permite alteração de limite.');
         }
         if ($limite < 0 || $limite > $cartao->limite_aprovado_centavos) {
