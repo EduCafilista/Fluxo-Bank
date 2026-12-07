@@ -6,6 +6,7 @@ use App\Exceptions\RegraDeNegocioException;
 use App\Models\ChavePix;
 use App\Models\Cliente;
 use App\Models\Conta;
+use App\Models\User;
 use App\Rules\Cnpj;
 use App\Rules\Cpf;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -18,7 +19,10 @@ class ChavePixService
 {
     public function tiposDaConta(Conta $conta): array
     {
-        $tipos = [ChavePix::TIPO_ALEATORIA, ChavePix::TIPO_EMAIL, ChavePix::TIPO_TELEFONE];
+        $tipos = [ChavePix::TIPO_ALEATORIA];
+        if ($conta->user?->email_verified_at) {
+            $tipos[] = ChavePix::TIPO_EMAIL;
+        }
         $documento = match ($conta->cliente?->tipo_cliente) {
             Cliente::TIPO_PF => ChavePix::TIPO_CPF,
             Cliente::TIPO_PJ => ChavePix::TIPO_CNPJ,
@@ -44,8 +48,9 @@ class ChavePixService
         }
 
         return match ($chave->tipo_chave) {
-            ChavePix::TIPO_TELEFONE => $this->telefone($chave->valor_chave) !== null,
-            ChavePix::TIPO_EMAIL => filter_var($chave->valor_chave, FILTER_VALIDATE_EMAIL) !== false,
+            ChavePix::TIPO_TELEFONE => false,
+            ChavePix::TIPO_EMAIL => $conta->user?->email_verified_at !== null
+                && mb_strtolower($chave->valor_chave) === mb_strtolower($conta->user->email),
             default => $this->documentoConfere($conta, $chave->tipo_chave, $chave->valor_chave),
         };
     }
@@ -60,14 +65,15 @@ class ChavePixService
 
         try {
             return DB::transaction(function () use ($conta, $tipo, $valor) {
+                $titular = User::query()->lockForUpdate()->findOrFail($conta->user_id);
                 $conta = Conta::query()->lockForUpdate()->findOrFail($conta->id);
+                $conta->setRelation('user', $titular);
                 if (! $conta->podeDebitar()) {
                     throw new RegraDeNegocioException('A conta precisa estar aprovada, ativa e desbloqueada para cadastrar chaves Pix.', 403);
                 }
                 $valor = $this->validarValor($conta, $tipo, trim($valor));
 
-                $candidatas = $tipo === ChavePix::TIPO_TELEFONE ? $this->variantesTelefone($valor) : [$valor];
-                if (ChavePix::whereIn('valor_chave', $candidatas)->exists()) {
+                if (ChavePix::where('valor_chave', $valor)->exists()) {
                     throw new RegraDeNegocioException('Esta chave Pix já está registrada.', 409);
                 }
 
@@ -122,7 +128,7 @@ class ChavePixService
             $candidatas[] = preg_replace('/\D/', '', $entrada);
         }
 
-        $chaves = ChavePix::query()->with('conta.cliente')
+        $chaves = ChavePix::query()->with(['conta.cliente', 'conta.user'])
             ->where('status', ChavePix::STATUS_ATIVA)
             ->where(function ($query) use ($candidatas, $telefone, $apenasTelefone) {
                 if (! $apenasTelefone) {
@@ -169,12 +175,18 @@ class ChavePixService
             if ($email !== mb_strtolower((string) $conta->user?->email)) {
                 throw new RegraDeNegocioException('Use o e-mail cadastrado para o titular desta conta.');
             }
+            if (! $conta->user->email_verified_at) {
+                throw new RegraDeNegocioException('Confirme seu e-mail em Perfil → Segurança antes de cadastrar esta chave.');
+            }
 
             return $email;
         }
 
-        return $this->telefone($valor)
-            ?? throw new RegraDeNegocioException('Informe um celular brasileiro válido com DDD, por exemplo (34) 99999-1234.');
+        if ($this->telefone($valor) === null) {
+            throw new RegraDeNegocioException('Informe um celular brasileiro válido com DDD, por exemplo (34) 99999-1234.');
+        }
+
+        throw new RegraDeNegocioException('O cadastro de chave celular está indisponível até que seja possível confirmar a posse por SMS.', 503);
     }
 
     private function documentoConfere(Conta $conta, string $tipo, string $valor): bool

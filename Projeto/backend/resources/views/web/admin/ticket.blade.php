@@ -3,6 +3,7 @@
 @section('content')
 @php
     $solicitacao = $chamado->ehSolicitacao();
+    $emissao = $chamado->tipo === \App\Models\ChamadoSuporte::TIPO_EMISSAO_CARTAO;
     $pendente = $chamado->pendente();
     $podeDecidir = $podeDecidir ?? auth('web')->user()->perfil === 'ADMIN';
 @endphp
@@ -32,9 +33,9 @@
 
         @if($solicitacao)
             <section class="panel">
-                <div class="panel-header"><h2>Alteração solicitada</h2></div>
+                <div class="panel-header"><h2>{{ $emissao ? 'Cartão solicitado' : 'Alteração solicitada' }}</h2></div>
                 @if($pendente)
-                    <p class="info-box">Esta solicitação aguarda decisão. O envio do pedido não altera os dados nem os limites da conta.</p>
+                    <p class="info-box">{{ $emissao ? 'O cartão será disponibilizado ao titular após aprovação.' : 'Esta solicitação aguarda decisão.' }}</p>
                 @elseif($chamado->decisao === 'APROVADA')
                     <p class="info-box success-box">A solicitação foi aprovada e a alteração foi aplicada na conclusão da análise.</p>
                 @else
@@ -74,7 +75,17 @@
                             <textarea id="motivo-aprovacao" name="resposta" maxlength="4000" rows="3" aria-describedby="decisao-ajuda">{{ old('resposta') }}</textarea>
                             <p class="hint" id="decisao-ajuda">O titular verá a mensagem junto ao resultado do pedido.</p>
                         </div>
-                        <button class="btn btn-primary btn-full" type="submit">Aprovar e aplicar</button>
+                        @if($emissao)
+                            <div class="field">
+                                <label for="limite-emissao">Limite inicial do cartão (R$)</label>
+                                <input id="limite-emissao" name="limite_emissao" inputmode="decimal" maxlength="13"
+                                       value="{{ old('limite_emissao') }}" placeholder="Ex.: 750,00" required>
+                                @if($chamado->cartao)
+                                    <p class="hint">Máximo do cartão físico: R$ {{ number_format($chamado->cartao->limite_aprovado_centavos / 100, 2, ',', '.') }}.</p>
+                                @endif
+                            </div>
+                        @endif
+                        <button class="btn btn-primary btn-full" type="submit">{{ $emissao ? 'Aprovar e disponibilizar cartão' : 'Aprovar e aplicar' }}</button>
                     </form>
                     <hr class="panel-divider">
                     <form class="stack" method="post" action="{{ route('web.admin.tickets.refuse', $chamado) }}" data-confirm="Recusar esta solicitação? A alteração não será aplicada.">

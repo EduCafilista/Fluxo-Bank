@@ -82,6 +82,12 @@ Route::middleware([WebAuthenticated::class, ContextoAuditoria::class, 'throttle:
         Route::get('/cartoes', [BankWebController::class, 'cartoes'])->name('cards');
         Route::post('/cartoes', [BankActionController::class, 'emitirCartao'])->name('cards.store');
         Route::post('/cartoes/{cartao}/virtual', [BankActionController::class, 'gerarVirtual'])->name('cards.virtual');
+        Route::get('/cartoes/{cartao}/dados-virtuais', [BankWebController::class, 'dadosCartaoVirtual'])->name('cards.virtual-data');
+        Route::post('/cartoes/{cartao}/dados-virtuais', [BankActionController::class, 'revelarCartaoVirtual'])
+            ->middleware('throttle:5,1,web-dados-cartao:')->name('cards.virtual-reveal');
+        Route::get('/cartoes/{cartao}/compras', [BankWebController::class, 'comprasCartao'])->name('cards.purchases');
+        Route::post('/cartoes/{cartao}/compras/{compra}/contestar', [BankActionController::class, 'contestarCompraCartao'])
+            ->whereNumber('compra')->name('cards.purchase-dispute');
         Route::patch('/cartoes/{cartao}/bloqueio', [BankActionController::class, 'bloquearCartao'])->name('cards.block');
         Route::patch('/cartoes/{cartao}/online', [BankActionController::class, 'comprasOnline'])->name('cards.online');
         Route::patch('/cartoes/{cartao}/limite', [BankActionController::class, 'limiteCartao'])->name('cards.limit');
@@ -106,6 +112,7 @@ Route::middleware([WebAuthenticated::class, ContextoAuditoria::class, 'throttle:
         Route::delete('/recorrencias/{recorrencia}', [BankActionController::class, 'cancelarRecorrencia'])->name('recurring.delete');
         Route::get('/viagens', [BankWebController::class, 'viagens'])->name('travel');
         Route::post('/viagens', [BankActionController::class, 'criarAviso'])->name('travel.store');
+        Route::patch('/viagens/{aviso}', [BankActionController::class, 'editarAviso'])->name('travel.update');
         Route::delete('/viagens/{aviso}', [BankActionController::class, 'cancelarAviso'])->name('travel.delete');
         Route::get('/suporte', [BankWebController::class, 'suporte'])->name('support');
         Route::post('/suporte', [BankActionController::class, 'criarChamado'])->name('support.store');

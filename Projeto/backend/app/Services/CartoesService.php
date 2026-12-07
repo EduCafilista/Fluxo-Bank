@@ -12,21 +12,42 @@ use Illuminate\Support\Facades\Hash;
 
 class CartoesService
 {
-    public function emitirFisico(Conta $conta, string $modalidade, ?string $enderecoEntrega = null): Cartao
+    public const MODALIDADES = [Cartao::MODALIDADE_DEBITO, Cartao::MODALIDADE_CREDITO];
+
+    public function fisicoDisponivel(Conta $conta, string $modalidade): bool
+    {
+        return $conta->podeDebitar() && ! $conta->cartoes()->where('modalidade', $modalidade)
+            ->whereHas('fisico')->where('status', '!=', Cartao::STATUS_CANCELADO)
+            ->whereDate('validade', '>=', now()->startOfMonth()->toDateString())->exists();
+    }
+
+    public function virtualDisponivel(Cartao $cartao): bool
+    {
+        $fisico = $cartao->fisico;
+        $virtual = $fisico?->cartaoVirtual;
+
+        return $fisico && $cartao->ativo() && ! $cartao->expirado()
+            && (! $virtual || $virtual->expira_em->isPast() || $virtual->cartao?->status === Cartao::STATUS_CANCELADO);
+    }
+
+    public function emitirFisico(Conta $conta, string $modalidade, ?string $enderecoEntrega = null, ?int $limiteCentavos = null): Cartao
     {
         $modalidade = mb_strtoupper($modalidade);
 
-        if (! in_array($modalidade, [Cartao::MODALIDADE_DEBITO, Cartao::MODALIDADE_CREDITO], true)) {
+        if (! in_array($modalidade, self::MODALIDADES, true)) {
             throw new RegraDeNegocioException('Modalidade inválida. Use DEBITO ou CREDITO.');
         }
 
-        if (! $conta->podeDebitar()) {
-            throw new RegraDeNegocioException('Conta precisa estar ativa e desbloqueada para emitir cartão.');
-        }
-
-        $limite = (int) config('fluxo.cartoes.limite_aprovado_padrao');
+        $limite = $limiteCentavos ?? (int) config('fluxo.cartoes.limite_aprovado_padrao');
 
         return DB::transaction(function () use ($conta, $modalidade, $enderecoEntrega, $limite) {
+            $conta = Conta::query()->lockForUpdate()->findOrFail($conta->id);
+            if (! $conta->podeDebitar()) {
+                throw new RegraDeNegocioException('A conta precisa estar aprovada, ativa e desbloqueada para emitir cartão.', 409);
+            }
+            if (! $this->fisicoDisponivel($conta, $modalidade)) {
+                throw new RegraDeNegocioException('Já existe um cartão físico válido nesta modalidade.', 409);
+            }
             $cartao = Cartao::create([
                 'conta_id' => $conta->id,
                 'modalidade' => $modalidade,
@@ -58,9 +79,9 @@ class CartoesService
         });
     }
 
-    public function gerarVirtual(Cartao $cartaoFisico): Cartao
+    public function gerarVirtual(Cartao $cartaoFisico, ?int $limiteCentavos = null): Cartao
     {
-        return DB::transaction(function () use ($cartaoFisico) {
+        return DB::transaction(function () use ($cartaoFisico, $limiteCentavos) {
             $conta = Conta::query()->lockForUpdate()->findOrFail($cartaoFisico->conta_id);
             $cartaoFisico = $conta->cartoes()->with(['fisico', 'virtual'])->lockForUpdate()->findOrFail($cartaoFisico->id);
 
@@ -76,8 +97,11 @@ class CartoesService
             if ($cartaoFisico->expirado()) {
                 throw new RegraDeNegocioException('O cartão físico está vencido.');
             }
-            if ($cartaoFisico->fisico->cartaoVirtual()->exists()) {
-                throw new RegraDeNegocioException('Este cartão já possui um cartão virtual.', 409);
+            if (! $this->virtualDisponivel($cartaoFisico)) {
+                throw new RegraDeNegocioException('Este cartão físico já possui um virtual dentro da validade.', 409);
+            }
+            if ($limiteCentavos !== null && $limiteCentavos > $cartaoFisico->limite_aprovado_centavos) {
+                throw new RegraDeNegocioException('O limite do virtual deve caber no limite aprovado do cartão físico.');
             }
 
             $expiraEm = now()->addDays((int) config('fluxo.cartoes.dias_virtual'));
@@ -88,8 +112,8 @@ class CartoesService
                 'validade' => $expiraEm,
                 'cvv_hash' => Hash::make((string) random_int(100, 999)),
                 'status' => Cartao::STATUS_ATIVO,
-                'limite_aprovado_centavos' => $cartaoFisico->limite_aprovado_centavos,
-                'limite_atual_centavos' => $cartaoFisico->limite_atual_centavos,
+                'limite_aprovado_centavos' => $limiteCentavos ?? $cartaoFisico->limite_aprovado_centavos,
+                'limite_atual_centavos' => $limiteCentavos ?? $cartaoFisico->limite_atual_centavos,
                 'dia_fechamento_fatura' => $cartaoFisico->dia_fechamento_fatura,
             ]);
 
@@ -112,10 +136,38 @@ class CartoesService
         });
     }
 
+    public function dadosVirtuais(Conta $conta, Cartao $cartao): array
+    {
+        return DB::transaction(function () use ($conta, $cartao) {
+            $conta = Conta::query()->lockForUpdate()->findOrFail($conta->id);
+            $cartao = $conta->cartoes()->lockForUpdate()->findOrFail($cartao->id);
+            $virtual = $cartao->virtual()->lockForUpdate()->firstOrFail();
+            if (! $conta->podeDebitar() || ! $cartao->ativo() || $cartao->expirado()) {
+                throw new RegraDeNegocioException('Os dados ficam disponíveis quando a conta e o cartão virtual estão ativos.', 409);
+            }
+
+            if ($virtual->numero_cartao === null || $virtual->cvv === null) {
+                // A faixa 0000 identifica o cartão acadêmico, sem emissor de pagamentos.
+                $virtual->numero_cartao = '0000'.str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT).substr($cartao->numero_mascarado, -4);
+                $virtual->cvv = str_pad((string) random_int(0, 999), 3, '0', STR_PAD_LEFT);
+                $virtual->save();
+                $cartao->update(['cvv_hash' => Hash::make($virtual->cvv)]);
+            }
+
+            return [
+                'numero_cartao' => $virtual->numero_cartao,
+                'validade' => $cartao->validade->format('m/Y'),
+                'cvv' => $virtual->cvv,
+                'expira_em' => $virtual->expira_em->toIso8601String(),
+                'titular' => $conta->user->name,
+            ];
+        });
+    }
+
     public function bloqueio(Cartao $cartao, bool $bloquear): Cartao
     {
-        if ($cartao->status === Cartao::STATUS_CANCELADO) {
-            throw new RegraDeNegocioException('Cartão cancelado não pode ser alterado.');
+        if ($cartao->status === Cartao::STATUS_CANCELADO || $cartao->expirado()) {
+            throw new RegraDeNegocioException('Cartão cancelado ou vencido não pode ser alterado.');
         }
 
         $cartao->update(['status' => $bloquear ? Cartao::STATUS_BLOQUEADO : Cartao::STATUS_ATIVO]);

@@ -5,28 +5,28 @@ namespace App\Http\Controllers;
 use App\Http\Resources\ChamadoSuporteResource;
 use App\Models\Cartao;
 use App\Models\ChamadoSuporte;
-use App\Models\Transacao;
 use App\Services\CartoesService;
 use App\Services\ChamadoSuporteService;
+use App\Services\CompraDebitoSimuladaService;
 use App\Services\SolicitacaoContaService;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class CartaoController extends Controller
 {
-    public function __construct(private CartoesService $cartoes) {}
+    public function __construct(private CartoesService $cartoes, private SolicitacaoContaService $solicitacoes) {}
 
     public function index(Request $request): JsonResponse
     {
         $conta = $request->user()->conta()->firstOrFail();
 
-        $cartoes = $conta->cartoes()->with(['fisico.cartaoVirtual', 'virtual'])->orderBy('id')->get();
+        $cartoes = $conta->cartoes()->with(['fisico.cartaoVirtual', 'virtual'])->latest('id')->get();
+        $pendentes = $this->solicitacoes->emissoesPendentes($request->user(), $conta);
 
         return response()->json([
             'cartoes' => $cartoes->map(fn (Cartao $c) => $this->formatar($c)),
+            'modalidades_disponiveis' => $this->solicitacoes->modalidadesDisponiveis($conta, $pendentes),
+            'emissoes_pendentes' => ChamadoSuporteResource::collection($pendentes),
         ]);
     }
 
@@ -34,31 +34,36 @@ class CartaoController extends Controller
     {
         $this->garantirDono($request, $cartao);
 
-        return response()->json(['cartao' => $this->formatar($cartao->load(['fisico.cartaoVirtual', 'virtual']))]);
+        $cartao->load(['conta', 'fisico.cartaoVirtual.cartao', 'virtual']);
+        $pendente = $this->solicitacoes->emissoesPendentes($request->user(), $cartao->conta)->firstWhere('cartao_id', $cartao->id);
+
+        return response()->json(['cartao' => $this->formatar($cartao) + [
+            'pode_solicitar_virtual' => $cartao->conta->podeDebitar() && $this->cartoes->virtualDisponivel($cartao) && ! $pendente,
+            'pode_consultar_dados' => $cartao->virtual && $cartao->conta->podeDebitar() && $cartao->ativo() && ! $cartao->expirado(),
+            'protocolo_virtual_pendente' => $pendente?->id,
+        ]]);
     }
 
-    public function compras(Request $request, Cartao $cartao): JsonResponse
+    public function dadosVirtuais(Request $request, Cartao $cartao): JsonResponse
     {
         $this->garantirDono($request, $cartao);
-        $compras = DB::table('compras_debito_simuladas as compra')
-            ->join('transacoes', 'transacoes.id', '=', 'compra.transacao_id')
-            ->leftJoin('chamados_suporte as chamado', function (JoinClause $join) use ($request) {
-                $join->on('chamado.compra_debito_id', '=', 'compra.id')->where('chamado.user_id', $request->user()->id);
-            })->where('compra.cartao_id', $cartao->id)->orderByDesc('compra.id')
-            ->simplePaginate(30, ['compra.id', 'compra.estabelecimento', 'compra.valor_centavos', 'compra.created_at',
-                'transacoes.status', 'chamado.id as protocolo', 'chamado.status as contestacao_status']);
+        abort_unless($cartao->virtual()->exists(), 404, 'Cartão virtual não encontrado.');
+        $request->validate(['current_password' => 'required|current_password:sanctum'], [
+            'current_password.current_password' => 'A senha atual não confere.',
+        ]);
+
+        return response()->json(['dados' => $this->cartoes->dadosVirtuais($request->user()->conta, $cartao)])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function compras(Request $request, Cartao $cartao, CompraDebitoSimuladaService $servico): JsonResponse
+    {
+        $this->garantirDono($request, $cartao);
+        abort_unless($cartao->modalidade === Cartao::MODALIDADE_DEBITO, 404);
+        $compras = $servico->historico($cartao, $request->user()->id);
 
         return response()->json([
-            'compras' => collect($compras->items())->map(fn (object $compra) => [
-                'id' => $compra->id,
-                'estabelecimento' => $compra->estabelecimento,
-                'valor_centavos' => $compra->valor_centavos,
-                'data' => Carbon::parse($compra->created_at)->toIso8601String(),
-                'status' => $compra->status,
-                'pode_contestar' => $compra->status === Transacao::STATUS_EFETIVADA && $compra->protocolo === null,
-                'protocolo' => $compra->protocolo,
-                'contestacao_status' => $compra->contestacao_status,
-            ]),
+            'compras' => $compras->items(),
             'tem_mais' => $compras->hasMorePages(),
         ]);
     }
@@ -82,26 +87,27 @@ class CartaoController extends Controller
             'endereco_entrega' => 'nullable|string|max:190',
         ]);
 
-        $conta = $request->user()->conta()->firstOrFail();
-
-        $cartao = $this->cartoes->emitirFisico($conta, $dados['modalidade'], $dados['endereco_entrega'] ?? null);
-
-        return response()->json([
-            'mensagem' => 'Cartão físico emitido.',
-            'cartao' => $this->formatar($cartao),
-        ], 201);
+        return $this->solicitarEmissao($request, [
+            'formato' => 'FISICO', 'modalidade' => mb_strtoupper($dados['modalidade']),
+            'endereco_entrega' => $dados['endereco_entrega'] ?? null,
+        ]);
     }
 
     public function gerarVirtual(Request $request, Cartao $cartao): JsonResponse
     {
         $this->garantirDono($request, $cartao);
 
-        $virtual = $this->cartoes->gerarVirtual($cartao);
+        return $this->solicitarEmissao($request, ['formato' => 'VIRTUAL', 'cartao_id' => $cartao->id]);
+    }
+
+    private function solicitarEmissao(Request $request, array $dados): JsonResponse
+    {
+        $pedido = $this->solicitacoes->solicitar($request->user(), ChamadoSuporte::TIPO_EMISSAO_CARTAO, $dados);
 
         return response()->json([
-            'mensagem' => 'Cartão virtual gerado a partir do cartão físico.',
-            'cartao' => $this->formatar($virtual->load('virtual')),
-        ], 201);
+            'mensagem' => 'Solicitação #'.$pedido->id.' em análise. O cartão aparecerá em Meus cartões após a aprovação.',
+            'solicitacao' => new ChamadoSuporteResource($pedido),
+        ], 202);
     }
 
     public function bloqueio(Request $request, Cartao $cartao): JsonResponse
@@ -169,7 +175,6 @@ class CartaoController extends Controller
             'id' => $cartao->id,
             'modalidade' => $cartao->modalidade,
             'numero_mascarado' => $cartao->numero_mascarado,
-            'validade' => $cartao->validade?->format('m/Y'),
             'status' => $cartao->status,
             'expirado' => $cartao->expirado(),
             'limite_aprovado_centavos' => $cartao->limite_aprovado_centavos,
@@ -182,7 +187,6 @@ class CartaoController extends Controller
             ] : null,
             'virtual' => $cartao->virtual ? [
                 'gerado_em' => $cartao->virtual->gerado_em?->toIso8601String(),
-                'expira_em' => $cartao->virtual->expira_em?->toIso8601String(),
             ] : null,
         ];
     }

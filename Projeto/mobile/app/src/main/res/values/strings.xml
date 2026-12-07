@@ -1,4 +1,23 @@
 <resources>
+    <string name="recuperacao_titulo">Recuperar senha</string>
+    <string name="recuperacao_instrucoes_solicitacao">Informe seus dados para solicitar a recuperação. Após a verificação de identidade, o suporte fornece um código temporário.</string>
+    <string name="recuperacao_instrucoes_codigo">Informe seu identificador cadastrado e o código de 6 dígitos fornecido pelo suporte.</string>
+    <string name="recuperacao_instrucoes_senha">Crie uma senha de 8 a 72 caracteres.</string>
+    <string name="recuperacao_concluida">Senha redefinida. Entre com a nova senha.</string>
+    <string name="recuperacao_identificador">E-mail, CPF, CNPJ ou telefone</string>
+    <string name="recuperacao_codigo">Código de 6 dígitos</string>
+    <string name="recuperacao_nova_senha">Nova senha</string>
+    <string name="recuperacao_confirmar_senha">Confirme a nova senha</string>
+    <string name="recuperacao_solicitar">Solicitar recuperação</string>
+    <string name="recuperacao_ja_tem_codigo">Já tenho um código</string>
+    <string name="recuperacao_validar">Validar código</string>
+    <string name="recuperacao_solicitar_outro">Solicitar outro código</string>
+    <string name="recuperacao_redefinir">Redefinir senha</string>
+    <string name="recuperacao_voltar_login">Voltar ao login</string>
+    <string name="recuperacao_erro_identificador">Informe seus dados cadastrais.</string>
+    <string name="recuperacao_erro_codigo">Digite os 6 dígitos do código.</string>
+    <string name="recuperacao_erro_senha">A senha precisa ter de 8 a 72 caracteres.</string>
+    <string name="recuperacao_erro_confirmacao">As senhas precisam ser iguais.</string>
     <string name="decisao_abertura_por_email">Enviaremos a aprovação ou a recusa para %1$s. Você poderá entrar depois que a conta for aprovada.</string>
     <string name="app_name">Fluxo</string>
     <string name="entrar">Entrar</string>

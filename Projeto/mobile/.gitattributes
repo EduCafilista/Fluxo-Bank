@@ -1,0 +1,3 @@
+/gradlew text eol=lf
+/gradlew.bat -text whitespace=cr-at-eol
+/gradle/wrapper/gradle-wrapper.jar binary

@@ -9,6 +9,9 @@ use App\Models\Conta;
 use App\Models\Transacao;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Support\Carbon;
+use Illuminate\Database\Query\JoinClause;
+use Illuminate\Contracts\Pagination\Paginator;
 
 class CompraDebitoSimuladaService
 {
@@ -16,6 +19,27 @@ class CompraDebitoSimuladaService
         private LancamentoService $lancamentos,
         private AvisoViagemService $viagens,
     ) {}
+
+    public function historico(Cartao $cartao, int $titularId): Paginator
+    {
+        return DB::table('compras_debito_simuladas as compra')
+            ->join('transacoes', 'transacoes.id', '=', 'compra.transacao_id')
+            ->leftJoin('chamados_suporte as chamado', function (JoinClause $join) use ($titularId) {
+                $join->on('chamado.compra_debito_id', '=', 'compra.id')->where('chamado.user_id', $titularId);
+            })->where('compra.cartao_id', $cartao->id)->orderByDesc('compra.id')
+            ->simplePaginate(30, ['compra.id', 'compra.estabelecimento', 'compra.valor_centavos', 'compra.created_at',
+                'transacoes.status', 'chamado.id as protocolo', 'chamado.status as contestacao_status'])
+            ->through(fn (object $compra) => [
+                'id' => $compra->id,
+                'estabelecimento' => $compra->estabelecimento,
+                'valor_centavos' => $compra->valor_centavos,
+                'data' => Carbon::parse($compra->created_at)->toIso8601String(),
+                'status' => $compra->status,
+                'pode_contestar' => $compra->status === Transacao::STATUS_EFETIVADA && $compra->protocolo === null,
+                'protocolo' => $compra->protocolo,
+                'contestacao_status' => $compra->contestacao_status,
+            ]);
+    }
 
     public function comprar(Cartao $cartao, int $valorCentavos, string $estabelecimento, string $chave, bool $online = false, ?string $localidade = null): array
     {
@@ -65,6 +89,9 @@ class CompraDebitoSimuladaService
 
             if ($conta->saldo() < $valorCentavos) {
                 throw new SaldoInsuficienteException;
+            }
+            if ($valorCentavos > $cartaoAtual->limite_atual_centavos) {
+                throw new RegraDeNegocioException('A compra ultrapassa o limite atual deste cartão.');
             }
 
             $transacao = $this->lancamentos->debitar(

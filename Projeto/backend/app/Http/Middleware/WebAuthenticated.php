@@ -52,6 +52,7 @@ class WebAuthenticated
         }
 
         $request->session()->put('fluxo_ultima_atividade', $agora->timestamp);
+        $user->withAccessToken($token);
 
         return $next($request);
     }

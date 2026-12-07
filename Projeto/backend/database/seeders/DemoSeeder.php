@@ -54,6 +54,7 @@ class DemoSeeder extends Seeder
         // Os cadastros públicos sempre aguardam análise. Somente estas contas
         // de demonstração recebem uma decisão explícita do administrador de teste.
         foreach ([$ana, $bruno] as $conta) {
+            $conta->user->forceFill(['email_verified_at' => $conta->user->email_verified_at ?? now()])->save();
             if (in_array($conta->status_abertura, [Conta::ABERTURA_PENDENTE, Conta::ABERTURA_EM_ANALISE], true)) {
                 app(ContaService::class)->aprovarAbertura($conta, $administrador);
                 $conta->refresh();
@@ -65,8 +66,9 @@ class DemoSeeder extends Seeder
         }
 
         $chaves = app(ChavePixService::class);
-        foreach ([[$ana, 'EMAIL', 'ana@fluxo.test'], [$ana, 'ALEATORIA', 'ana-pix-aleatoria'], [$bruno, 'EMAIL', 'bruno@fluxo.test']] as [$conta, $tipo, $valor]) {
-            if (! $conta->chavesPix()->where('valor_chave', $valor)->exists()) {
+        foreach ([[$ana, 'EMAIL', 'ana@fluxo.test'], [$ana, 'ALEATORIA', ''], [$bruno, 'EMAIL', 'bruno@fluxo.test']] as [$conta, $tipo, $valor]) {
+            if (! $conta->chavesPix()->where('tipo_chave', $tipo)
+                ->when($valor !== '', fn ($chaves) => $chaves->where('valor_chave', $valor))->exists()) {
                 $chaves->cadastrar($conta, $tipo, $valor);
             }
         }

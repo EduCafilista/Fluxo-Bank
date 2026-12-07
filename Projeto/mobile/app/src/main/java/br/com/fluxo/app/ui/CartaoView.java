@@ -1,5 +1,7 @@
 package br.com.fluxo.app.ui;
 
+import android.view.View;
+
 import com.google.gson.JsonObject;
 
 import java.util.Locale;
@@ -43,14 +45,6 @@ public final class CartaoView {
 
     public static Long limite(JsonObject o) { return JsonUtil.num(o, "limite_atual_centavos"); }
 
-    public static String validade(JsonObject o) {
-        if (virtual(o)) {
-            String expira = JsonUtil.str(o.getAsJsonObject("virtual"), "expira_em");
-            if (expira != null) return Formatters.dataHora(expira);
-        }
-        return JsonUtil.str(o, "validade");
-    }
-
     public static boolean cancelado(JsonObject o) {
         return "CANCELADO".equals(JsonUtil.str(o, "status"));
     }
@@ -75,6 +69,7 @@ public final class CartaoView {
     }
 
     public static String status(JsonObject o) {
+        if (cancelado(o)) return "Cancelado";
         if (expirado(o)) return "Expirado";
         if (bloqueado(o)) return "Bloqueado";
         String s = JsonUtil.str(o, "status");
@@ -94,7 +89,6 @@ public final class CartaoView {
         String fim = finalDigitos(o);
         ib.tvNumero.setText("•••• •••• •••• " + (fim != null ? fim : "••••"));
         ib.tvStatus.setText(status(o));
-        String validade = validade(o);
-        ib.tvExtra.setText(validade != null ? (virt ? "Expira em " : "Validade ") + validade : "");
+        ib.tvExtra.setVisibility(View.GONE);
     }
 }

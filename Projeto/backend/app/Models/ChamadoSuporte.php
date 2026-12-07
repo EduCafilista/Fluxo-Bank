@@ -21,6 +21,8 @@ class ChamadoSuporte extends Model
 
     public const TIPO_LIMITE_CARTAO = 'LIMITE_CARTAO';
 
+    public const TIPO_EMISSAO_CARTAO = 'EMISSAO_CARTAO';
+
     public const TIPO_DESBLOQUEIO_CONTA = 'DESBLOQUEIO_CONTA';
 
     public const TIPO_ENCERRAMENTO_CONTA = 'ENCERRAMENTO_CONTA';
@@ -31,7 +33,7 @@ class ChamadoSuporte extends Model
 
     public const TIPOS_SOLICITACAO = [
         self::TIPO_ALTERACAO_CADASTRAL, self::TIPO_LIMITE_PIX, self::TIPO_LIMITE_CARTAO,
-        self::TIPO_DESBLOQUEIO_CONTA, self::TIPO_ENCERRAMENTO_CONTA,
+        self::TIPO_DESBLOQUEIO_CONTA, self::TIPO_ENCERRAMENTO_CONTA, self::TIPO_EMISSAO_CARTAO,
     ];
 
     protected $table = 'chamados_suporte';
@@ -40,6 +42,7 @@ class ChamadoSuporte extends Model
         'user_id', 'assunto', 'mensagem', 'status', 'resposta',
         'atendente_id', 'respondido_em', 'tipo', 'conta_id', 'cartao_id', 'compra_debito_id',
         'dados_atuais', 'dados_solicitados', 'decisao', 'decidida_por', 'decidida_em', 'historico',
+        'cartao_emitido_id', 'limite_emissao_centavos', 'modalidade_emissao',
     ];
 
     // Snapshots pessoais somente nas telas e respostas explicitamente autorizadas.
@@ -51,6 +54,7 @@ class ChamadoSuporte extends Model
             'respondido_em' => 'datetime', 'decidida_em' => 'datetime',
             'dados_atuais' => 'encrypted:array', 'dados_solicitados' => 'encrypted:array',
             'historico' => 'encrypted:array',
+            'limite_emissao_centavos' => 'integer',
         ];
     }
 
@@ -80,6 +84,7 @@ class ChamadoSuporte extends Model
             self::TIPO_ALTERACAO_CADASTRAL => 'Alteração cadastral',
             self::TIPO_LIMITE_PIX => 'Aumento de limites Pix',
             self::TIPO_LIMITE_CARTAO => 'Aumento do limite do cartão',
+            self::TIPO_EMISSAO_CARTAO => 'Emissão de cartão',
             self::TIPO_DESBLOQUEIO_CONTA => 'Desbloqueio da conta',
             self::TIPO_ENCERRAMENTO_CONTA => 'Encerramento da conta',
         ];
@@ -105,6 +110,7 @@ class ChamadoSuporte extends Model
             'por_transacao' => 'Pix por transação', 'diario' => 'Pix diário', 'noturno' => 'Pix noturno por transação',
             'limite_centavos' => 'Limite do cartão', 'status' => 'Situação da conta',
             'bloqueada' => 'Bloqueio da conta', 'bloqueio_backoffice' => 'Bloqueio administrativo',
+            'formato' => 'Formato', 'modalidade' => 'Modalidade', 'endereco_entrega' => 'Endereço de entrega',
         ];
         $atuais = $this->dados_atuais ?? [];
         $resultado = [];
@@ -124,6 +130,7 @@ class ChamadoSuporte extends Model
 
                 return match ($v) {
                     'ATIVA' => 'Ativa', 'BLOQUEADA' => 'Bloqueada', 'ENCERRADA' => 'Encerrada',
+                    'FISICO' => 'Físico', 'VIRTUAL' => 'Virtual', 'DEBITO' => 'Débito', 'CREDITO' => 'Crédito',
                     default => (string) ($v ?? '—'),
                 };
             };

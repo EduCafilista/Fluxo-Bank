@@ -37,7 +37,10 @@ class Servico2FA
         $hash = Hash::driver('bcrypt')->make($codigo);
         return DB::transaction(function () use ($user, $finalidade, $codigo, $hash, $validade, $enviar, $token) {
             $titular = User::query()->lockForUpdate()->findOrFail($user->id);
-            $this->exigirTokenVigente($titular, $token);
+            $this->exigirTokenVigente($titular, $finalidade, $token);
+            if ($finalidade === CodigoVerificacao::FINALIDADE_ATIVACAO_2FA && $titular->dois_fatores_ativo) {
+                throw new RegraDeNegocioException('A verificação em duas etapas já está ativa.', 409);
+            }
             $titular->codigosVerificacao()->where('finalidade', $finalidade)
                 ->where('token_login_id', $token?->id)
                 ->whereNull('utilizado_em')->update(['utilizado_em' => now()]);
@@ -48,7 +51,7 @@ class Servico2FA
                 'finalidade' => $finalidade,
                 'token_login_id' => $token?->id,
                 'codigo_hash' => $hash,
-                'expira_em' => $token ? $expiraEm->min($token->expires_at) : $expiraEm,
+                'expira_em' => $token?->expires_at ? $expiraEm->min($token->expires_at) : $expiraEm,
                 'max_tentativas' => (int) config('fluxo.dois_fatores.max_tentativas'),
             ]);
 
@@ -93,7 +96,7 @@ class Servico2FA
         // Lançar a exceção dentro da transação faria rollback do incremento.
         $resultado = DB::transaction(function () use ($user, $codigo, $finalidade, $token) {
             $titular = User::query()->lockForUpdate()->findOrFail($user->id);
-            $this->exigirTokenVigente($titular, $token);
+            $this->exigirTokenVigente($titular, $finalidade, $token);
             $registro = $titular->codigosVerificacao()
                 ->where('finalidade', $finalidade)
                 ->where('token_login_id', $token?->id)
@@ -101,6 +104,9 @@ class Servico2FA
                 ->latest('id')->lockForUpdate()->first();
 
             if (! $registro) return ['erro' => 'Nenhum código pendente. Solicite um novo.', 'status' => 401];
+            if ($finalidade === CodigoVerificacao::FINALIDADE_ATIVACAO_2FA && $titular->dois_fatores_ativo) {
+                return ['erro' => 'A verificação em duas etapas já está ativa.', 'status' => 409];
+            }
             if ($registro->expira_em->isPast()) return ['erro' => 'Código expirado. Solicite um novo.', 'status' => 401];
             if ($registro->tentativas >= $registro->max_tentativas) {
                 return ['erro' => 'Número de tentativas excedido. Solicite um novo código.', 'status' => 429];
@@ -118,7 +124,15 @@ class Servico2FA
                 ];
             }
             $registro->update(['utilizado_em' => now()]);
-            $token?->delete();
+            if ($finalidade === CodigoVerificacao::FINALIDADE_ATIVACAO_2FA) {
+                $titular->forceFill(['dois_fatores_ativo' => true, 'email_verified_at' => now()])->save();
+                $titular->tokens()->delete();
+            } elseif ($token) {
+                if (! $titular->email_verified_at && $this->entregaDisponivel()) {
+                    $titular->forceFill(['email_verified_at' => now()])->save();
+                }
+                $token->delete();
+            }
             return ['registro' => $registro];
         });
 
@@ -128,10 +142,11 @@ class Servico2FA
         return $resultado['registro'];
     }
 
-    private function exigirTokenVigente(User $titular, ?PersonalAccessToken $token): void
+    private function exigirTokenVigente(User $titular, string $finalidade, ?PersonalAccessToken $token): void
     {
-        if ($token && (! $titular->dois_fatores_ativo || ! $token->expires_at?->isFuture()
-            || ! $titular->tokens()->whereKey($token->id)->exists())) {
+        if ($token && (! $titular->tokens()->whereKey($token->id)->exists()
+            || $token->expires_at?->isPast()
+            || ($finalidade === CodigoVerificacao::FINALIDADE_LOGIN && ! $titular->dois_fatores_ativo))) {
             throw new RegraDeNegocioException('A verificação expirou. Entre novamente para receber outro código.', 403);
         }
     }

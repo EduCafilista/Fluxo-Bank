@@ -428,7 +428,7 @@ paths:
     post:
       tags: [Pix]
       summary: Cadastra chave Pix (CPF, CNPJ, E-MAIL, TELEFONE, ALEATÓRIA)
-      description: CPF e CNPJ devem ser do titular da conta aprovada. Use o e-mail do cadastro ou celular brasileiro com DDD. O servidor gera o valor da chave aleatória.
+      description: CPF e CNPJ devem corresponder ao titular da conta aprovada. O e-mail do cadastro precisa estar confirmado. A chave aleatória é gerada no servidor. O cadastro de celular depende de confirmação por SMS, ainda indisponível.
       requestBody:
         required: true
         content:
@@ -444,6 +444,7 @@ paths:
         '403': {description: Conta indisponível para cadastro de chave}
         '409': {description: Chave já registrada}
         '422': {description: Chave inválida ou limite de chaves excedido}
+        '503': {description: A confirmação de posse do celular está indisponível}
 
   /api/v1/chaves-pix/{id}:
     delete:
@@ -608,12 +609,13 @@ paths:
   /api/v1/cartoes:
     get:
       tags: [Cartões]
-      summary: Lista os cartões da conta (físico e virtual)
+      summary: Lista os cartões liberados, as modalidades disponíveis e os pedidos de emissão pendentes
       responses:
         '200': {description: OK}
     post:
       tags: [Cartões]
-      summary: Emite cartão físico (DÉBITO ou CRÉDITO)
+      summary: Solicita a emissão de um cartão físico de débito ou crédito
+      description: Cada modalidade permite um físico válido ou um pedido pendente. A aprovação administrativa define o limite inicial.
       requestBody:
         required: true
         content:
@@ -625,7 +627,8 @@ paths:
                 modalidade: {type: string, enum: [DEBITO, CREDITO]}
                 endereco_entrega: {type: string, nullable: true}
       responses:
-        '201': {description: Cartão emitido (compras on-line começam desabilitadas — RN39)}
+        '202': {description: Protocolo de emissão em análise}
+        '409': {description: Conta indisponível, modalidade ocupada ou pedido pendente diferente}
 
   /api/v1/cartoes/{id}:
     get:
@@ -673,14 +676,30 @@ paths:
   /api/v1/cartoes/{id}/virtual:
     post:
       tags: [Cartões]
-      summary: Gera o cartão virtual a partir do físico ativo (RN38)
+      summary: Solicita um cartão virtual vinculado ao físico ativo
       parameters:
         - {in: path, name: id, required: true, schema: {type: integer}}
       responses:
-        '201': {description: Virtual criado}
-        '403': {description: Conta indisponível para gerar cartão virtual}
-        '409': {description: Cartão virtual já vinculado ao físico}
-        '422': {description: Físico bloqueado ou vencido}
+        '202': {description: Protocolo de emissão em análise}
+        '404': {description: Cartão inexistente ou de outro titular}
+        '409': {description: Físico indisponível ou virtual ainda válido}
+
+  /api/v1/cartoes/{id}/dados-virtuais:
+    post:
+      tags: [Cartões]
+      summary: Consulta os dados simulados do cartão virtual ativo mediante senha atual
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [current_password], properties: {current_password: {type: string, format: password, writeOnly: true}}}
+      responses:
+        '200': {description: Número virtual, titular, validade e código de segurança sem cache}
+        '404': {description: Cartão indisponível para este titular ou cartão físico}
+        '409': {description: Conta ou cartão virtual inativo}
+        '422': {description: Senha atual incorreta}
 
   /api/v1/cartoes/{id}/bloqueio:
     patch:
@@ -738,7 +757,7 @@ paths:
   /api/v1/avisos-viagem:
     get:
       tags: [Cartões]
-      summary: Lista avisos de viagem da conta
+      summary: Lista avisos e histórico da conta com a situação vigente de cada aviso
       responses:
         '200': {description: OK}
     post:
@@ -758,6 +777,36 @@ paths:
                 data_fim: {type: string, format: date}
       responses:
         '201': {description: Aviso registrado}
+
+  /api/v1/avisos-viagem/{id}:
+    parameters:
+      - {in: path, name: id, required: true, schema: {type: integer}}
+    patch:
+      tags: [Cartões]
+      summary: Edita um aviso ativo ou agendado e mantém a versão anterior no histórico
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cartao_id, localidades, data_inicio, data_fim]
+              properties:
+                cartao_id: {type: integer}
+                localidades: {type: array, maxItems: 10, items: {type: string, maxLength: 60}}
+                data_inicio: {type: string, format: date}
+                data_fim: {type: string, format: date}
+      responses:
+        '200': {description: Aviso atualizado}
+        '404': {description: Aviso ou cartão indisponível para este titular}
+        '409': {description: Aviso vencido ou cancelado}
+    delete:
+      tags: [Cartões]
+      summary: Cancela um aviso ativo e o move para o histórico
+      responses:
+        '200': {description: Aviso cancelado}
+        '404': {description: Aviso indisponível para este titular}
+        '409': {description: Aviso vencido}
 
   /api/v1/agendamentos:
     get:
@@ -1010,7 +1059,7 @@ paths:
               type: object
               required: [tipo]
               properties:
-                tipo: {type: string, enum: [ALTERACAO_CADASTRAL, LIMITE_PIX, LIMITE_CARTAO, DESBLOQUEIO_CONTA, ENCERRAMENTO_CONTA]}
+                tipo: {type: string, enum: [ALTERACAO_CADASTRAL, LIMITE_PIX, LIMITE_CARTAO, DESBLOQUEIO_CONTA, ENCERRAMENTO_CONTA, EMISSAO_CARTAO]}
                 dados: {type: object, description: Campos permitidos para o tipo solicitado}
                 mensagem: {type: string, maxLength: 2000}
                 current_password: {type: string, format: password, writeOnly: true}
@@ -1061,7 +1110,12 @@ paths:
         required: true
         content:
           application/json:
-            schema: {type: object, required: [resposta], properties: {resposta: {type: string, maxLength: 4000}}}
+            schema:
+              type: object
+              required: [resposta]
+              properties:
+                resposta: {type: string, maxLength: 4000}
+                limite_emissao_centavos: {type: integer, minimum: 0, description: Obrigatório ao aprovar emissão de cartão}
       responses:
         '200':
           description: Alteração aplicada; protocolo concluído como APROVADA

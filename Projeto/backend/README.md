@@ -87,9 +87,13 @@ A migration `2026_12_02_000001_registrar_decisao_abertura.php` adiciona motivo e
 
 ## Administração e API
 
+- Em **Solicitações e chamados → Emissão de cartão**, o ADMIN define o limite e aprova ou recusa o pedido. Cada conta pode ter um físico válido de débito e um de crédito, com um virtual válido por físico. Um pedido pendente ocupa sua posição até a decisão. Nas compras simuladas em débito, aplica-se o limite atual do cartão.
+- Em **Meus cartões**, o titular consulta os dados simulados do virtual com a senha atual. O físico exibe o número mascarado. Web e Android exibem as compras de débito do cartão e permitem registrar uma contestação por compra.
+- Em **Avisos de viagem**, o titular edita ou cancela avisos ativos e agendados. O histórico conserva avisos vencidos ou cancelados e as mudanças registradas.
 - **ADMIN** aprova ou recusa solicitações de alteração de conta, cria, edita, remove e altera perfis. ADMIN também pode desbloquear contas, ajustar limites Pix e encerrar contas com saldo zero e sem agendamentos pendentes. Um administrador pode editar seus dados, com o próprio perfil protegido.
 - **ATENDENTE** acompanha contas, decide o KYC, registra bloqueios por fraude, responde chamados e consulta a auditoria.
 - **CLIENTE** controla a própria conta. Em Pagamentos pode ler uma imagem com QR Pix ou colar o código de uma cobrança Fluxo, revisar o favorecido e autorizar o pagamento.
+- As chaves Pix são simuladas no cadastro local. CPF e CNPJ numérico são validados e comparados com o cadastro. O e-mail precisa ser confirmado pelo 2FA. Chaves de celular ficam indisponíveis para cadastro e recebimento enquanto o envio de códigos por SMS estiver indisponível. Registros anteriores continuam disponíveis para revogação. Registro, unicidade e validações cadastrais na rede Pix dependem de integração com o DICT e os serviços oficiais.
 - A exclusão do usuário revoga o acesso, anonimiza o cadastro, descarta as chaves Pix do titular e preserva o histórico contábil. O encerramento de uma conta bancária preserva o cadastro de acesso.
 - A especificação HTTP está em [docs/openapi.yaml](docs/openapi.yaml) e é servida em `/api/v1/openapi.yaml`. A emissão dos tokens de acesso e renovação ocorre no login da API após a conclusão do 2FA, quando habilitado.
 

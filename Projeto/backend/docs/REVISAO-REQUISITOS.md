@@ -9,7 +9,7 @@ A revisão usou o backend fornecido e a documentação da revisão `db484a6`. O 
 | RF01 | Autocadastro web e API. O cadastro cria cliente e conta na mesma transação e sempre aguarda decisão manual em Solicitações e chamados, conforme o fluxo solicitado para a Web. A configuração legada de KYC automático não aprova novos cadastros. |
 | RF02 | Login com bcrypt, bloqueio temporário, desafio de seis dígitos e recuperação manual por operador autorizado. A entrega do 2FA por e-mail requer SMTP. |
 | RF03 | O saldo vem dos lançamentos em centavos. A suíte verifica a soma zero das partidas. |
-| RF04 | Cadastro e revogação de chaves por CPF, CNPJ, e-mail, telefone e chave aleatória. |
+| RF04 | Cadastro e revogação por CPF, CNPJ numérico, e-mail verificado e chave aleatória. Chaves de celular aguardam confirmação de posse por SMS. |
 | RF05 | Revisão de favorecido e valor na web. A efetivação verifica saldo, limites e status sob lock e grava partidas dobradas. A regra de localização do Pix permanece parcial, conforme a seção de regras de negócio. |
 | RF06 | Transferências futuras, repetição mensal, pagamentos de boleto, notificação no painel após execução e comprovante PDF. Execução depende do scheduler. |
 | RF07 | Emissão, geração de virtual e bloqueio nas telas e na API. Reduções do limite do cartão são imediatas; aumentos aguardam aprovação ADMIN na central. |

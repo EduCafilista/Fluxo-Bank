@@ -182,7 +182,7 @@ class AuthService
             throw new RegraDeNegocioException('Configure o envio de e-mail antes de ativar o 2FA.', 503);
         }
 
-        return $this->doisFatores->gerar($user, CodigoVerificacao::FINALIDADE_ATIVACAO_2FA);
+        return $this->doisFatores->gerar($user, CodigoVerificacao::FINALIDADE_ATIVACAO_2FA, $this->tokenAtivacao($user));
     }
 
     public function ativarDoisFatores(User $user, string $codigo): void
@@ -190,13 +190,19 @@ class AuthService
         if ($user->dois_fatores_ativo) {
             throw new RegraDeNegocioException('A verificação em duas etapas já está ativa.', 409);
         }
-        $this->doisFatores->validar($user, $codigo, CodigoVerificacao::FINALIDADE_ATIVACAO_2FA);
-        $user->forceFill(['dois_fatores_ativo' => true])->save();
-        // Uma sessão emitida antes da ativação não pode continuar sem 2FA.
-        // Inclui tokens de acesso, renovação e tokens de outros dispositivos.
-        $user->tokens()->delete();
+        $this->doisFatores->validar($user, $codigo, CodigoVerificacao::FINALIDADE_ATIVACAO_2FA, $this->tokenAtivacao($user));
         $this->auditoria->registrar(LogAuditoria::CATEGORIA_ACESSO, '2FA_ATIVADO', [],
             'users', (string) $user->id, $user->id);
+    }
+
+    private function tokenAtivacao(User $user): PersonalAccessToken
+    {
+        $token = $user->currentAccessToken();
+        if (! $token instanceof PersonalAccessToken) {
+            throw new RegraDeNegocioException('Entre novamente para confirmar a posse do e-mail.', 403);
+        }
+
+        return $token;
     }
 
     public function desativarDoisFatores(User $user): void

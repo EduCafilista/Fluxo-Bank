@@ -31,7 +31,10 @@
     <section class="panel" style="height:fit-content">
         <h2>Adicionar chave</h2>
         @if($conta->podeDebitar())
-            <p class="panel-subtitle">Use o documento ou o e-mail do cadastro, um celular com DDD ou uma chave aleatória.</p>
+            <p class="panel-subtitle">Use o documento do titular, o e-mail verificado ou uma chave aleatória. Chaves de celular dependem de confirmação por SMS.</p>
+            @unless(in_array('EMAIL', $tipos, true))
+                <p class="sm muted">Confirme seu e-mail em <a href="{{ route('web.profile') }}">Perfil e segurança</a> para cadastrá-lo como chave.</p>
+            @endunless
             <form method="post" action="{{ route('web.pix.keys.store') }}" class="stack">
                 @csrf
                 <div class="field">
@@ -46,7 +49,7 @@
                 </div>
                 <div class="field">
                     <label for="valor_chave">Valor da chave</label>
-                    <input id="valor_chave" name="valor_chave" data-key-value maxlength="120" autocomplete="off"
+                    <input id="valor_chave" name="valor_chave" value="{{ old('valor_chave') }}" data-key-value maxlength="120" autocomplete="off"
                         @disabled(old('tipo_chave', 'ALEATORIA') === 'ALEATORIA') placeholder="Gerada automaticamente">
                 </div>
                 <button class="btn btn-primary btn-full">Cadastrar chave</button>

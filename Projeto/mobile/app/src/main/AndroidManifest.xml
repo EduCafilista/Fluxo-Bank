@@ -24,6 +24,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".ui.TwoFactorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.RecuperacaoSenhaActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.RegisterActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.HomeActivity" android:exported="false" android:launchMode="singleTop" />
         <activity android:name=".ui.ExtratoActivity" android:exported="false" />

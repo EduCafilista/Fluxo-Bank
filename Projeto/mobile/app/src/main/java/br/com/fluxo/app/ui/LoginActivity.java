@@ -33,7 +33,12 @@ public class LoginActivity extends AppCompatActivity {
 
         b.btnEntrar.setOnClickListener(v -> entrar());
         b.btnCriarConta.setOnClickListener(v -> startActivity(new Intent(this, RegisterActivity.class)));
-        b.tvEsqueci.setOnClickListener(v -> Ui.naoDisponivel(this, "Esqueci minha senha"));
+        b.tvEsqueci.setOnClickListener(v -> {
+            b.etSenha.setText("");
+            Intent recuperacao = new Intent(this, RecuperacaoSenhaActivity.class);
+            recuperacao.putExtra(RecuperacaoSenhaActivity.EXTRA_IDENTIFICADOR, b.etEmail.getText().toString().trim());
+            startActivity(recuperacao);
+        });
     }
 
     private void entrar() {
@@ -90,6 +95,7 @@ public class LoginActivity extends AppCompatActivity {
         Ui.carregando(b.progress, on);
         b.tvAguarde.setVisibility(on ? View.VISIBLE : View.GONE);
         b.btnEntrar.setEnabled(!on);
+        b.tvEsqueci.setEnabled(!on);
         if (on) Ui.erro(b.tvErro, null);
     }
 

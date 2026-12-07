@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\ChavePix;
 use App\Models\LimitePix;
-use App\Services\RecuperacaoSenhaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,7 +29,8 @@ class PixTest extends TestCase
 
         $this->assertDatabaseHas('chaves_pix', ['valor_chave' => 'pix@fluxo.test', 'status' => 'ATIVA']);
 
-        $this->withHeaders($h)->postJson("{$this->api}/chaves-pix", [
+        $outro = $this->usuarioComConta(['email' => 'PIX@fluxo.test']);
+        $this->withHeaders($this->autenticarSem2fa($outro))->postJson("{$this->api}/chaves-pix", [
             'tipo_chave' => 'EMAIL',
             'valor_chave' => 'pix@fluxo.test',
         ])->assertStatus(409);
@@ -71,21 +71,43 @@ class PixTest extends TestCase
         $this->assertDatabaseCount('chaves_pix', 0);
     }
 
-    public function test_pix_normaliza_celular_e_gera_chave_aleatoria_no_servidor(): void
+    public function test_cnpj_pix_valida_digitos_e_vinculo_com_a_empresa(): void
+    {
+        $pj = $this->usuarioComConta();
+        $pj->cliente->update([
+            'tipo_cliente' => 'PJ', 'cpf' => null, 'cnpj' => '04252011000110',
+            'razao_social' => 'Empresa Teste', 'representante_legal' => 'Representante Teste',
+        ]);
+        $this->withHeaders($this->autenticarSem2fa($pj));
+
+        $url = "{$this->api}/chaves-pix";
+        foreach (['04.252.011/0001-11', '11.222.333/0001-81'] as $cnpj) {
+            $this->postJson($url, ['tipo_chave' => 'CNPJ', 'valor_chave' => $cnpj])->assertUnprocessable();
+        }
+        $this->postJson($url, ['tipo_chave' => 'CNPJ', 'valor_chave' => '04.252.011/0001-10'])
+            ->assertCreated()->assertJsonPath('chave.valor', '04252011000110');
+    }
+
+    public function test_pix_valida_celular_e_exige_confirmacao_de_posse(): void
     {
         $user = $this->usuarioComConta();
         $this->withHeaders($this->autenticarSem2fa($user));
         $this->postJson("{$this->api}/chaves-pix", ['tipo_chave' => 'TELEFONE', 'valor_chave' => '(34) 99999-1234'])
-            ->assertCreated()->assertJsonPath('chave.valor', '+5534999991234');
+            ->assertServiceUnavailable();
         $this->postJson("{$this->api}/chaves-pix", ['tipo_chave' => 'TELEFONE', 'valor_chave' => '+55 (34) 99999-1234'])
-            ->assertStatus(409);
+            ->assertServiceUnavailable();
         $this->postJson("{$this->api}/chaves-pix", ['tipo_chave' => 'TELEFONE', 'valor_chave' => '349900'])
             ->assertStatus(422);
+        $user->forceFill(['email_verified_at' => null])->save();
+        $this->withHeaders($this->autenticarSem2fa($user));
+        $this->postJson("{$this->api}/chaves-pix", ['tipo_chave' => 'EMAIL', 'valor_chave' => $user->email])
+            ->assertUnprocessable()->assertJsonPath('erro', 'Confirme seu e-mail em Perfil → Segurança antes de cadastrar esta chave.');
         $this->postJson("{$this->api}/chaves-pix", ['tipo_chave' => 'EMAIL', 'valor_chave' => 'outro@fluxo.test'])
             ->assertStatus(422);
         $this->postJson("{$this->api}/chaves-pix", ['tipo_chave' => 'ALEATORIA', 'valor_chave' => 'texto livre'])
             ->assertCreated()->assertJsonPath('chave.valor', fn (string $valor) => \Illuminate\Support\Str::isUuid($valor));
-        $this->assertSame($user->conta->id, app(RecuperacaoSenhaService::class)->localizarContaPorIdentificador('(34) 99999-1234')?->id);
+        $this->getJson("{$this->api}/chaves-pix")->assertJsonPath('tipos_disponiveis', ['ALEATORIA', 'CPF']);
+        $this->assertDatabaseMissing('chaves_pix', ['tipo_chave' => 'TELEFONE']);
     }
 
     public function test_cpf_legado_de_outro_titular_nao_recebe_pix_nem_aumenta_limite(): void
@@ -102,7 +124,7 @@ class PixTest extends TestCase
     public function test_transferencia_por_chave_pix(): void
     {
         $ana = $this->usuarioComConta([], 100000);
-        $bruno = $this->usuarioComConta([]);
+        $bruno = $this->usuarioComConta(['email' => 'bruno@pix.test']);
 
         ChavePix::create([
             'conta_id' => $bruno->conta->id,

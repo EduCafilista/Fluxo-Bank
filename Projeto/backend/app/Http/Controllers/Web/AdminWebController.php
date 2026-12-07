@@ -168,8 +168,18 @@ class AdminWebController extends Controller
 
     public function aprovarSolicitacao(Request $request, ChamadoSuporte $chamado, SolicitacaoContaService $servico): RedirectResponse
     {
-        $dados = $request->validate(['resposta' => 'nullable|string|max:4000']);
-        $servico->aprovar($chamado, $request->user('web'), $dados['resposta'] ?? 'Solicitação aprovada e alteração aplicada.');
+        $emissao = $chamado->tipo === ChamadoSuporte::TIPO_EMISSAO_CARTAO;
+        $dados = $request->validate([
+            'resposta' => 'nullable|string|max:4000',
+            'limite_emissao' => [$emissao ? 'required' : 'prohibited', 'regex:/^[0-9]{1,10}([,.][0-9]{1,2})?$/'],
+        ], ['limite_emissao.regex' => 'Informe um limite em reais, por exemplo 750,00.']);
+        $limite = null;
+        if ($emissao) {
+            [$reais, $centavos] = array_pad(preg_split('/[,.]/', $dados['limite_emissao'], 2), 2, '0');
+            $limite = (int) $reais * 100 + (int) str_pad($centavos, 2, '0');
+        }
+        $servico->aprovar($chamado, $request->user('web'),
+            $dados['resposta'] ?? ($emissao ? 'Cartão aprovado e disponível em Meus cartões.' : 'Solicitação aprovada e alteração aplicada.'), $limite);
 
         return redirect()->route('web.admin.tickets.show', $chamado)
             ->with('sucesso', 'Solicitação aprovada. A alteração foi aplicada e o titular pode consultar a decisão.');

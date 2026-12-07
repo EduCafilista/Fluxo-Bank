@@ -11,9 +11,12 @@ class CartaoVirtual extends Model
 
     protected $fillable = ['cartao_id', 'cartao_fisico_id', 'gerado_em', 'expira_em'];
 
+    protected $hidden = ['numero_cartao', 'cvv'];
+
     protected function casts(): array
     {
-        return ['gerado_em' => 'datetime', 'expira_em' => 'datetime'];
+        return ['gerado_em' => 'datetime', 'expira_em' => 'datetime',
+            'numero_cartao' => 'encrypted', 'cvv' => 'encrypted'];
     }
 
     public function cartao(): BelongsTo

@@ -10,6 +10,7 @@ use App\Models\Conta;
 use App\Models\LimitePix;
 use App\Models\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -37,9 +38,11 @@ class SolicitacaoContaService
         return DB::transaction(function () use ($titular, $tipo, $dados, $mensagem) {
             [$titular, $conta] = $this->titularBloqueado($titular);
             [$atuais, $propostos, $cartaoId] = $this->proposta($titular, $conta, $tipo, $dados);
+            $emissao = $tipo === ChamadoSuporte::TIPO_EMISSAO_CARTAO;
             $pendente = ChamadoSuporte::query()->where('user_id', $titular->id)->where('tipo', $tipo)
                 ->where('cartao_id', $cartaoId)->whereNull('decisao')
                 ->whereIn('status', [ChamadoSuporte::STATUS_ABERTO, ChamadoSuporte::STATUS_EM_ATENDIMENTO])
+                ->when($emissao, fn ($consulta) => $consulta->where('modalidade_emissao', $propostos['modalidade']))
                 ->lockForUpdate()->first();
             if ($pendente) {
                 if ($pendente->dados_solicitados === $propostos) {
@@ -51,7 +54,9 @@ class SolicitacaoContaService
             $chamado = new ChamadoSuporte([
                 'user_id' => $titular->id, 'conta_id' => $conta->id, 'cartao_id' => $cartaoId,
                 'tipo' => $tipo, 'assunto' => ChamadoSuporte::rotulosTipos()[$tipo],
-                'mensagem' => trim($mensagem) ?: 'Solicito a análise desta alteração.',
+                'modalidade_emissao' => $emissao ? $propostos['modalidade'] : null,
+                'mensagem' => trim($mensagem) ?: ($emissao
+                    ? 'Solicito a emissão deste cartão.' : 'Solicito a análise desta alteração.'),
                 'status' => ChamadoSuporte::STATUS_ABERTO, 'dados_atuais' => $atuais,
                 'dados_solicitados' => $propostos,
             ]);
@@ -61,6 +66,20 @@ class SolicitacaoContaService
 
             return $chamado;
         }, 3);
+    }
+
+    public function emissoesPendentes(User $titular, Conta $conta): Collection
+    {
+        return $titular->chamados()->where('conta_id', $conta->id)
+            ->where('tipo', ChamadoSuporte::TIPO_EMISSAO_CARTAO)->whereNull('decisao')
+            ->whereIn('status', [ChamadoSuporte::STATUS_ABERTO, ChamadoSuporte::STATUS_EM_ATENDIMENTO])->latest('id')->get();
+    }
+
+    public function modalidadesDisponiveis(Conta $conta, Collection $pendentes): array
+    {
+        return array_values(array_filter(CartoesService::MODALIDADES, fn (string $modalidade) =>
+            $this->cartoes->fisicoDisponivel($conta, $modalidade) && ! $pendentes->contains(
+                fn (ChamadoSuporte $p) => $p->cartao_id === null && $p->modalidade_emissao === $modalidade)));
     }
 
     /** Reduções são imediatas. Havendo qualquer aumento, o conjunto aguarda análise. */
@@ -96,9 +115,9 @@ class SolicitacaoContaService
         }, 3);
     }
 
-    public function aprovar(ChamadoSuporte $chamado, User $autor, string $resposta): ChamadoSuporte
+    public function aprovar(ChamadoSuporte $chamado, User $autor, string $resposta, ?int $limiteEmissao = null): ChamadoSuporte
     {
-        return $this->decidir($chamado, $autor, ChamadoSuporte::DECISAO_APROVADA, $resposta);
+        return $this->decidir($chamado, $autor, ChamadoSuporte::DECISAO_APROVADA, $resposta, $limiteEmissao);
     }
 
     public function recusar(ChamadoSuporte $chamado, User $autor, string $resposta): ChamadoSuporte
@@ -106,11 +125,11 @@ class SolicitacaoContaService
         return $this->decidir($chamado, $autor, ChamadoSuporte::DECISAO_RECUSADA, $resposta);
     }
 
-    private function decidir(ChamadoSuporte $referencia, User $autor, string $decisao, string $resposta): ChamadoSuporte
+    private function decidir(ChamadoSuporte $referencia, User $autor, string $decisao, string $resposta, ?int $limiteEmissao = null): ChamadoSuporte
     {
         $resposta = Validator::make(['resposta' => trim($resposta)], ['resposta' => 'required|string|max:4000'])->validate()['resposta'];
 
-        return DB::transaction(function () use ($referencia, $autor, $decisao, $resposta) {
+        return DB::transaction(function () use ($referencia, $autor, $decisao, $resposta, $limiteEmissao) {
             // A mesma trava usada por mudanças de perfil impede que a autorização
             // seja revogada entre a checagem do administrador e a aplicação.
             DB::select("select pg_advisory_xact_lock(hashtext('fluxo:gestao-usuarios'))");
@@ -127,7 +146,8 @@ class SolicitacaoContaService
                 throw new RegraDeNegocioException('Chamados de suporte são concluídos por uma resposta, sem aprovação de alteração.', 422);
             }
             if (! $chamado->pendente()) {
-                if ($chamado->decisao === $decisao && $chamado->resposta === $resposta) {
+                if ($chamado->decisao === $decisao && $chamado->resposta === $resposta
+                    && ($chamado->tipo !== ChamadoSuporte::TIPO_EMISSAO_CARTAO || $chamado->limite_emissao_centavos === $limiteEmissao)) {
                     return $chamado;
                 }
                 throw new RegraDeNegocioException('Esta solicitação já possui uma decisão definitiva.', 409);
@@ -141,7 +161,7 @@ class SolicitacaoContaService
                 if (! $titular->cliente) {
                     throw new RegraDeNegocioException('O cadastro do titular não está disponível.', 409);
                 }
-                $this->aplicar($chamado, $titular, $conta, $autor);
+                $this->aplicar($chamado, $titular, $conta, $autor, $limiteEmissao);
             }
 
             $chamado->fill([
@@ -157,11 +177,20 @@ class SolicitacaoContaService
         }, 3);
     }
 
-    private function aplicar(ChamadoSuporte $chamado, User $titular, Conta $conta, User $autor): void
+    private function aplicar(ChamadoSuporte $chamado, User $titular, Conta $conta, User $autor, ?int $limiteEmissao): void
     {
         $dados = $chamado->dados_solicitados ?? [];
         $anteriores = $chamado->dados_atuais ?? [];
         switch ($chamado->tipo) {
+            case ChamadoSuporte::TIPO_EMISSAO_CARTAO:
+                if ($limiteEmissao === null || $limiteEmissao < 0) {
+                    throw new RegraDeNegocioException('Informe o limite inicial do cartão para aprovar a emissão.');
+                }
+                $cartao = $dados['formato'] === 'FISICO'
+                    ? $this->cartoes->emitirFisico($conta, $dados['modalidade'], $dados['endereco_entrega'] ?? null, $limiteEmissao)
+                    : $this->cartoes->gerarVirtual($conta->cartoes()->findOrFail($chamado->cartao_id), $limiteEmissao);
+                $chamado->fill(['cartao_emitido_id' => $cartao->id, 'limite_emissao_centavos' => $limiteEmissao]);
+                break;
             case ChamadoSuporte::TIPO_ALTERACAO_CADASTRAL:
                 $atuais = Arr::only($this->cadastroAtual($titular), array_keys($anteriores));
                 $this->exigirSnapshot($anteriores, $atuais);
@@ -196,6 +225,8 @@ class SolicitacaoContaService
     private function proposta(User $titular, Conta $conta, string $tipo, array $dados): array
     {
         switch ($tipo) {
+            case ChamadoSuporte::TIPO_EMISSAO_CARTAO:
+                return $this->propostaEmissao($conta, $dados);
             case ChamadoSuporte::TIPO_ALTERACAO_CADASTRAL:
                 $dados = $this->validarCadastro($titular, $dados);
                 $cadastro = $this->cadastroAtual($titular);
@@ -247,6 +278,37 @@ class SolicitacaoContaService
                 return [$this->estadoConta($conta), ['status' => Conta::STATUS_ENCERRADA, 'bloqueada' => true], null];
         }
         throw new RegraDeNegocioException('Tipo de solicitação inválido.');
+    }
+
+    private function propostaEmissao(Conta $conta, array $dados): array
+    {
+        $dados = $this->validarDados($dados, [
+            'formato' => 'required|in:FISICO,VIRTUAL',
+            'modalidade' => 'required_if:formato,FISICO|prohibited_unless:formato,FISICO|in:DEBITO,CREDITO',
+            'endereco_entrega' => 'prohibited_unless:formato,FISICO|nullable|string|max:190',
+            'cartao_id' => 'required_if:formato,VIRTUAL|prohibited_unless:formato,VIRTUAL|integer|min:1',
+        ]);
+        if (! $conta->podeDebitar()) {
+            throw new RegraDeNegocioException('A conta precisa estar aprovada, ativa e desbloqueada para solicitar cartão.', 409);
+        }
+        if ($dados['formato'] === 'FISICO') {
+            if (! $this->cartoes->fisicoDisponivel($conta, $dados['modalidade'])) {
+                throw new RegraDeNegocioException('Você já tem um cartão físico válido nesta modalidade.', 409);
+            }
+
+            return [[], [
+                'formato' => 'FISICO',
+                'modalidade' => $dados['modalidade'],
+                'endereco_entrega' => $dados['endereco_entrega'] ?? null,
+            ], null];
+        }
+
+        $fisico = $conta->cartoes()->with(['fisico.cartaoVirtual.cartao', 'virtual'])->findOrFail($dados['cartao_id']);
+        if (! $this->cartoes->virtualDisponivel($fisico)) {
+            throw new RegraDeNegocioException('Escolha um cartão físico ativo, dentro da validade e sem virtual válido.', 409);
+        }
+
+        return [[], ['formato' => 'VIRTUAL', 'modalidade' => $fisico->modalidade], $fisico->id];
     }
 
     /** Locks e validação de titular são repetidos no serviço, inclusive para chamadas fora de HTTP. */
@@ -327,8 +389,8 @@ class SolicitacaoContaService
 
     private function validarLimiteCartao(Cartao $cartao, int $limite): void
     {
-        if ($cartao->status === Cartao::STATUS_CANCELADO) {
-            throw new RegraDeNegocioException('Cartão cancelado não permite alteração de limite.');
+        if ($cartao->status === Cartao::STATUS_CANCELADO || $cartao->expirado()) {
+            throw new RegraDeNegocioException('Cartão cancelado ou vencido não permite alteração de limite.');
         }
         if ($limite < 0 || $limite > $cartao->limite_aprovado_centavos) {
             throw new RegraDeNegocioException('O limite deve estar entre zero e o teto pré-aprovado do cartão.');

@@ -18,6 +18,7 @@ class CentralAtendimentoService
         'ALTERACAO_CADASTRAL' => 'Alteração cadastral',
         'LIMITE_PIX' => 'Aumento de limites Pix',
         'LIMITE_CARTAO' => 'Aumento de limite do cartão',
+        'EMISSAO_CARTAO' => 'Emissão de cartão',
         'DESBLOQUEIO_CONTA' => 'Desbloqueio de conta',
         'ENCERRAMENTO_CONTA' => 'Encerramento de conta',
     ];

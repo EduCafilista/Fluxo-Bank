@@ -21,6 +21,15 @@ public interface ApiService {
     @POST("login")
     Call<LoginResponse> login(@Body LoginRequest body);
 
+    @POST("senha/recuperacao/solicitar")
+    Call<JsonObject> solicitarRecuperacao(@Body Map<String, String> body);
+
+    @POST("senha/recuperacao/validar")
+    Call<JsonObject> validarCodigoRecuperacao(@Body Map<String, String> body);
+
+    @POST("senha/recuperacao/redefinir")
+    Call<JsonObject> redefinirSenha(@Body Map<String, String> body);
+
     @POST("2fa/validar")
     Call<LoginResponse> validar2fa(@Header("Authorization") String bearerTemporario,
                                    @Body Map<String, String> body);
@@ -69,6 +78,9 @@ public interface ApiService {
 
     @GET("cartoes/{id}")
     Call<JsonObject> cartao(@Path("id") long id);
+
+    @POST("cartoes/{id}/dados-virtuais")
+    Call<JsonObject> dadosVirtuais(@Path("id") long id, @Body Map<String, String> body);
 
     @GET("cartoes/{id}/compras")
     Call<JsonObject> comprasCartao(@Path("id") long id, @Query("page") int pagina);
@@ -137,4 +149,10 @@ public interface ApiService {
     /** Corpo: cartao_id, localidades[], data_inicio, data_fim (yyyy-MM-dd). */
     @POST("avisos-viagem")
     Call<JsonElement> criarAvisoViagem(@Body Map<String, Object> body);
+
+    @PATCH("avisos-viagem/{id}")
+    Call<JsonElement> editarAvisoViagem(@Path("id") long id, @Body Map<String, Object> body);
+
+    @DELETE("avisos-viagem/{id}")
+    Call<JsonElement> excluirAvisoViagem(@Path("id") long id);
 }

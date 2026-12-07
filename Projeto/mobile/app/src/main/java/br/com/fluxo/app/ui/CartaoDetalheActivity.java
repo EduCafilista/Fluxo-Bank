@@ -4,7 +4,9 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -28,6 +30,7 @@ public class CartaoDetalheActivity extends AppCompatActivity {
     private ActivityCartaoDetalheBinding b;
     private long id;
     private JsonObject cartao;
+    private AlertDialog dialogoConfidencial;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,10 +73,10 @@ public class CartaoDetalheActivity extends AppCompatActivity {
         boolean bloqueado = CartaoView.bloqueado(cartao);
         boolean podeEditar = !CartaoView.cancelado(cartao) && !CartaoView.expirado(cartao);
         Long limite = CartaoView.limite(cartao);
-        if (CartaoView.credito(cartao) && limite != null) {
+        if (limite != null) {
             Ui.linha(b.containerDados, "Limite atual", Formatters.moeda(limite));
             Long teto = JsonUtil.num(cartao, "limite_aprovado_centavos");
-            if (teto != null) Ui.linha(b.containerDados, "Teto pré-aprovado", Formatters.moeda(teto));
+            if (teto != null) Ui.linha(b.containerDados, "Limite aprovado", Formatters.moeda(teto));
         }
         Boolean online = CartaoView.comprasOnline(cartao);
         if (online != null) Ui.linha(b.containerDados, "Compras on-line", online ? "Permitidas" : "Bloqueadas");
@@ -89,17 +92,26 @@ public class CartaoDetalheActivity extends AppCompatActivity {
                 startActivity(i);
             });
         }
+        if (Boolean.TRUE.equals(JsonUtil.bool(cartao, "pode_consultar_dados"))) {
+            Ui.opcao(b.containerOpcoes, "Consultar dados do virtual", "Número, validade e código de segurança", v -> pedirSenhaDoVirtual());
+        }
         if (!virtual) {
             Long virtualId = JsonUtil.num(JsonUtil.objeto(cartao, "fisico"), "cartao_virtual_id");
             if (virtualId != null) {
                 Ui.opcao(b.containerOpcoes, "Ver cartão virtual", "Vinculado a este cartão físico", v -> abrirCartao(virtualId));
-            } else if (!bloqueado && podeEditar) {
-                Ui.opcao(b.containerOpcoes, "Gerar cartão virtual", "Use em compras on-line", v -> gerarVirtual());
+            }
+            Long pedido = JsonUtil.num(cartao, "protocolo_virtual_pendente");
+            if (pedido != null) {
+                Ui.opcao(b.containerOpcoes, "Virtual em análise", "Protocolo #" + pedido,
+                        v -> startActivity(new Intent(this, SolicitacoesActivity.class)));
+            } else if (Boolean.TRUE.equals(JsonUtil.bool(cartao, "pode_solicitar_virtual"))) {
+                Ui.opcao(b.containerOpcoes, virtualId == null ? "Solicitar cartão virtual" : "Solicitar novo virtual",
+                        "Disponível após a aprovação", v -> gerarVirtual());
             }
         }
         if (podeEditar) {
             Ui.opcao(b.containerOpcoes, bloqueado ? "Desbloquear cartão" : "Bloquear cartão", null, v -> alternarBloqueio());
-            if (CartaoView.credito(cartao)) {
+            if (limite != null) {
                 Ui.opcao(b.containerOpcoes, "Ajustar limite", "Aumentos passam por análise", v -> ajustarLimite());
             }
             if (online != null) {
@@ -109,22 +121,74 @@ public class CartaoDetalheActivity extends AppCompatActivity {
     }
 
     private void gerarVirtual() {
-        new MaterialAlertDialogBuilder(this).setTitle("Gerar cartão virtual?")
-                .setMessage("O virtual ficará vinculado a este cartão físico.")
+        new MaterialAlertDialogBuilder(this).setTitle("Solicitar cartão virtual?")
+                .setMessage("O cartão ficará disponível após a aprovação e a definição do limite.")
                 .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Gerar", (d, w) -> {
-                    carregando(true);
-                    ApiClient.get(this).gerarCartaoVirtual(id).enqueue(new ApiCallback<JsonElement>() {
-                        @Override public void onSuccess(JsonElement body) {
-                            if (isFinishing() || isDestroyed()) return;
-                            Long novoId = CartaoView.id(JsonUtil.objeto(body, "cartao"));
-                            if (novoId == null) recarregar();
-                            else abrirCartao(novoId);
+                .setPositiveButton("Solicitar", (d, w) -> executar(ApiClient.get(this).gerarCartaoVirtual(id))).show();
+    }
+
+    private void pedirSenhaDoVirtual() {
+        LinearLayout formulario = Ui.formulario(this);
+        EditText senha = Ui.campo(formulario, "Senha atual",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, 72);
+        senha.setSaveEnabled(false);
+        AlertDialog dialogo = new MaterialAlertDialogBuilder(this).setTitle("Confirme sua senha")
+                .setView(formulario).setNegativeButton("Cancelar", null)
+                .setPositiveButton("Mostrar dados", null).show();
+        proteger(dialogo);
+        dialogo.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (senha.length() == 0) {
+                senha.setError("Informe sua senha atual.");
+                return;
+            }
+            dialogo.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            ApiClient.get(this).dadosVirtuais(id, Collections.singletonMap("current_password", senha.getText().toString()))
+                    .enqueue(new ApiCallback<JsonObject>() {
+                        @Override public void onSuccess(JsonObject resposta) {
+                            if (!dialogo.isShowing() || isFinishing() || isDestroyed()) return;
+                            senha.setText("");
+                            dialogo.dismiss();
+                            mostrarDadosVirtuais(JsonUtil.objeto(resposta, "dados"));
                         }
 
-                        @Override public void onError(int code, String message) { erro(message); }
+                        @Override public void onError(int code, String mensagem) {
+                            if (!dialogo.isShowing() || isFinishing() || isDestroyed()) return;
+                            senha.setError(mensagem);
+                            dialogo.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                        }
                     });
-                }).show();
+        });
+    }
+
+    private void mostrarDadosVirtuais(JsonObject dados) {
+        String numero = JsonUtil.str(dados, "numero_cartao");
+        if (numero == null) {
+            erro("O número do cartão está indisponível.");
+            return;
+        }
+        LinearLayout painel = Ui.formulario(this);
+        Ui.linha(painel, "Titular", JsonUtil.str(dados, "titular"));
+        Ui.linha(painel, "Número", numero.replaceAll("(.{4})(?!$)", "$1 "));
+        Ui.linha(painel, "Validade", JsonUtil.str(dados, "validade"));
+        Ui.linha(painel, "Código de segurança", JsonUtil.str(dados, "cvv"));
+        Ui.linha(painel, "Disponível até", Formatters.dataHora(JsonUtil.str(dados, "expira_em")));
+        proteger(new MaterialAlertDialogBuilder(this).setTitle("Dados do cartão virtual")
+                .setMessage("Uso simulado no Fluxo.").setView(painel).setPositiveButton("Fechar", null).show());
+    }
+
+    private void proteger(AlertDialog dialogo) {
+        dialogoConfidencial = dialogo;
+        if (dialogo.getWindow() != null) {
+            dialogo.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        }
+    }
+
+    @Override protected void onStop() {
+        if (dialogoConfidencial != null) {
+            dialogoConfidencial.dismiss();
+            dialogoConfidencial = null;
+        }
+        super.onStop();
     }
 
     private void abrirCartao(long novoId) {
@@ -159,8 +223,22 @@ public class CartaoDetalheActivity extends AppCompatActivity {
             long centavos = Formatters.reaisParaCentavos(valor);
             if (centavos < 0 && valor.matches("0+([,.]0{1,2})?")) centavos = 0;
             if (centavos < 0) { campo.setError("Valor fora do intervalo permitido."); return; }
-            d.dismiss();
-            executar(ApiClient.get(this).limiteCartao(id, Collections.singletonMap("limite_centavos", centavos)));
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            ApiClient.get(this).limiteCartao(id, Collections.singletonMap("limite_centavos", centavos))
+                    .enqueue(new ApiCallback<JsonElement>() {
+                        @Override public void onSuccess(JsonElement resposta) {
+                            if (isFinishing() || isDestroyed()) return;
+                            d.dismiss();
+                            Ui.mensagemDaApi(CartaoDetalheActivity.this, resposta, "Ajuste de limite enviado.");
+                            recarregar();
+                        }
+
+                        @Override public void onError(int codigo, String mensagem) {
+                            if (!d.isShowing()) return;
+                            campo.setError(mensagem);
+                            d.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                        }
+                    });
         });
     }
 

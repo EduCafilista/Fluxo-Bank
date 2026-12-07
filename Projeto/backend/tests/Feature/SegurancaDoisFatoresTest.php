@@ -29,6 +29,8 @@ class SegurancaDoisFatoresTest extends TestCase
     {
         $this->configurarEmail();
         $user = $this->usuarioComConta();
+        $user->forceFill(['email_verified_at' => null])->save();
+        $outraSessao = $this->autenticarSem2fa($user);
         $h = $this->autenticarSem2fa($user);
 
         $this->withHeaders($h)->postJson("{$this->api}/2fa/ativar", [])->assertStatus(422);
@@ -43,11 +45,16 @@ class SegurancaDoisFatoresTest extends TestCase
         $this->assertFalse((bool) $user->refresh()->dois_fatores_ativo);
         $codigo = $inicio->json('codigo_teste');
         $this->assertSame(6, strlen($codigo));
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders($outraSessao)->postJson("{$this->api}/2fa/confirmar-ativacao", ['codigo' => $codigo])
+            ->assertUnauthorized();
+        $this->app['auth']->forgetGuards();
 
         $this->withHeaders($h)->postJson("{$this->api}/2fa/confirmar-ativacao", [
             'codigo' => $codigo,
         ])->assertOk();
         $this->assertTrue((bool) $user->refresh()->dois_fatores_ativo);
+        $this->assertNotNull($user->email_verified_at);
 
         $this->assertSame(0, $user->tokens()->count(), 'Todos os tokens antigos devem ser revogados.');
         $this->app['auth']->forgetGuards(); // Remove o cache de guarda da requisição anterior nos testes.
@@ -67,6 +74,26 @@ class SegurancaDoisFatoresTest extends TestCase
             'senha_atual' => 'senha123',
         ])->assertOk();
         $this->assertFalse((bool) $user->refresh()->dois_fatores_ativo);
+    }
+
+    public function test_ativacao_web_exige_codigo_enviado_para_a_sessao(): void
+    {
+        $this->configurarEmail();
+        $user = $this->usuarioComConta();
+        $this->post(route('web.login.store'), ['email' => $user->email, 'password' => 'senha123'])
+            ->assertRedirect(route('web.home'));
+        $this->from(route('web.profile'))->post(route('web.profile.2fa'), [
+            'ativar' => true, 'current_password' => 'senha123',
+        ])->assertRedirect(route('web.profile'));
+        $this->assertFalse($user->refresh()->dois_fatores_ativo);
+        $mensagem = Http::recorded()->sole()[0];
+        $this->assertSame([$user->email], $mensagem['to']);
+        $this->assertSame(1, preg_match('/\b([0-9]{6})\b/', $mensagem['text'], $codigo));
+
+        $this->post(route('web.profile.2fa.confirm'), ['codigo' => $codigo[1]])->assertRedirect(route('web.login'));
+        $this->assertGuest('web');
+        $this->assertTrue($user->refresh()->dois_fatores_ativo);
+        $this->assertFalse($user->tokens()->exists());
     }
 
     public function test_login_web_usa_o_codigo_do_email_e_preserva_o_desafio_se_o_reenvio_falhar(): void

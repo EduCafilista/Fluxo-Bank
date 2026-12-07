@@ -5,26 +5,55 @@ namespace Tests\Feature;
 use App\Models\AssinaturaCartao;
 use App\Models\Cartao;
 use App\Models\ChamadoSuporte;
+use App\Models\User;
 use App\Services\AvisoViagemService;
 use App\Services\CartoesService;
 use App\Services\CentralAtendimentoService;
 use App\Services\CompraDebitoSimuladaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class CartaoTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_emite_cartao_fisico_debito_sem_compras_online(): void
+    public function test_emissao_fisica_aguarda_decisao_com_limite_e_limita_pedidos_por_modalidade(): void
     {
         $user = $this->usuarioComConta();
 
-        $this->withHeaders($this->autenticarSem2fa($user))
-            ->postJson("{$this->api}/cartoes", ['modalidade' => 'DEBITO'])
-            ->assertCreated()
-            ->assertJsonPath('cartao.modalidade', 'DEBITO')
+        $this->withHeaders($this->autenticarSem2fa($user));
+        $dados = ['modalidade' => 'DEBITO'];
+        $protocolo = $this->postJson("{$this->api}/cartoes", $dados)
+            ->assertAccepted()->assertJsonMissingPath('cartao')->json('solicitacao.id');
+        $this->postJson("{$this->api}/cartoes", $dados)->assertAccepted()->assertJsonPath('solicitacao.id', $protocolo);
+        $pedidoCredito = $this->postJson("{$this->api}/cartoes", ['modalidade' => 'CREDITO'])
+            ->assertAccepted()->json('solicitacao.id');
+        $this->getJson("{$this->api}/cartoes")->assertOk()->assertJsonCount(0, 'cartoes')
+            ->assertJsonCount(2, 'emissoes_pendentes')->assertJsonCount(0, 'modalidades_disponiveis');
+        $this->postJson("{$this->api}/backoffice/solicitacoes/{$protocolo}/aprovar", [
+            'resposta' => 'Aprovação indevida', 'limite_emissao_centavos' => 30000,
+        ])->assertForbidden();
+
+        $admin = User::factory()->create(['perfil' => User::PERFIL_ADMIN]);
+        $aprovar = "{$this->api}/backoffice/solicitacoes/{$protocolo}/aprovar";
+        $this->withHeaders($this->autenticarSem2fa($admin))->postJson($aprovar, ['resposta' => 'Aprovado.'])->assertUnprocessable();
+        $cartaoId = $this->postJson($aprovar, ['resposta' => 'Aprovado.', 'limite_emissao_centavos' => 30000])
+            ->assertOk()->assertJsonPath('solicitacao.limite_emissao_centavos', 30000)->json('solicitacao.cartao_emitido_id');
+        $this->postJson($aprovar, ['resposta' => 'Aprovado.', 'limite_emissao_centavos' => 30000])
+            ->assertOk()->assertJsonPath('solicitacao.cartao_emitido_id', $cartaoId);
+        $this->postJson("{$this->api}/backoffice/solicitacoes/{$pedidoCredito}/recusar", ['resposta' => 'Pedido recusado.'])
+            ->assertOk()->assertJsonPath('solicitacao.decisao', 'RECUSADA');
+        $this->withHeaders($this->autenticarSem2fa($user))->getJson("{$this->api}/cartoes/{$cartaoId}")
+            ->assertOk()->assertJsonPath('cartao.modalidade', 'DEBITO')
+            ->assertJsonPath('cartao.limite_atual_centavos', 30000)
             ->assertJsonPath('cartao.fisico.permite_compras_online', false);
+        $this->postJson("{$this->api}/cartoes", $dados)->assertConflict();
+        $this->assertSame(1, $user->conta->cartoes()->count());
+        $this->getJson("{$this->api}/solicitacoes/{$pedidoCredito}")
+            ->assertOk()->assertJsonPath('solicitacao.decisao', 'RECUSADA')->assertJsonPath('solicitacao.cartao_emitido_id', null);
+        $this->postJson("{$this->api}/cartoes", ['modalidade' => 'CREDITO'])
+            ->assertAccepted()->assertJsonPath('solicitacao.id', fn ($id) => $id !== $pedidoCredito);
     }
 
     public function test_gera_virtual_a_partir_do_fisico_ativo(): void
@@ -32,32 +61,40 @@ class CartaoTest extends TestCase
         $user = $this->usuarioComConta();
         $h = $this->autenticarSem2fa($user);
 
-        $cartaoId = $this->withHeaders($h)->postJson("{$this->api}/cartoes", ['modalidade' => 'CREDITO'])
-            ->json('cartao.id');
+        $cartaoId = app(CartoesService::class)->emitirFisico($user->conta, 'CREDITO')->id;
 
-        $virtual = $this->withHeaders($h)->postJson("{$this->api}/cartoes/{$cartaoId}/virtual")
-            ->assertCreated()
-            ->assertJsonPath('cartao.virtual.gerado_em', fn ($v) => $v !== null)
-            ->json('cartao.id');
+        $pedido = $this->withHeaders($h)->postJson("{$this->api}/cartoes/{$cartaoId}/virtual")
+            ->assertAccepted()->assertJsonMissingPath('cartao')->json('solicitacao.id');
+        $this->getJson("{$this->api}/cartoes/{$cartaoId}")->assertJsonPath('cartao.fisico.cartao_virtual_id', null);
+        $this->getJson("{$this->api}/cartoes/{$cartaoId}")->assertJsonPath('cartao.protocolo_virtual_pendente', $pedido);
+        $admin = User::factory()->create(['perfil' => User::PERFIL_ADMIN]);
+        $this->withHeaders($this->autenticarSem2fa($admin));
+        $aprovar = "{$this->api}/backoffice/solicitacoes/{$pedido}/aprovar";
+        $this->postJson($aprovar, ['resposta' => 'Aprovado.', 'limite_emissao_centavos' => 200001])->assertUnprocessable();
+        $virtual = $this->postJson($aprovar, ['resposta' => 'Aprovado.', 'limite_emissao_centavos' => 120000])
+            ->assertOk()->json('solicitacao.cartao_emitido_id');
 
-        $this->getJson("{$this->api}/cartoes/{$cartaoId}")
+        $this->withHeaders($this->autenticarSem2fa($user))->getJson("{$this->api}/cartoes/{$cartaoId}")
             ->assertOk()->assertJsonPath('cartao.fisico.cartao_virtual_id', $virtual);
         $this->getJson("{$this->api}/cartoes/{$virtual}")
-            ->assertOk()->assertJsonPath('cartao.fisico', null)->assertJsonStructure(['cartao' => ['virtual' => ['expira_em']]]);
+            ->assertOk()->assertJsonPath('cartao.fisico', null)->assertJsonStructure(['cartao' => ['virtual' => ['gerado_em']]]);
 
         $this->assertDatabaseHas('cartoes_virtuais', ['cartao_fisico_id' => Cartao::find($cartaoId)->fisico->id]);
     }
 
     public function test_contestacao_e_vinculada_a_compra_do_titular_e_nao_repete_protocolo(): void
     {
+        config(['services.fluxo.simulacoes_financeiras' => true]);
         $user = $this->usuarioComConta([], 10000);
         $outro = $this->usuarioComConta();
-        $cartao = app(CartoesService::class)->emitirFisico($user->conta, 'DEBITO');
+        $cartao = app(CartoesService::class)->emitirFisico($user->conta, 'DEBITO', limiteCentavos: 2500);
         $outroCartao = app(CartoesService::class)->emitirFisico($outro->conta, 'DEBITO');
         app(CompraDebitoSimuladaService::class)->comprar($cartao, 2500, 'Mercado', 'contestacao-teste');
 
         $url = "{$this->api}/cartoes/{$cartao->id}/compras";
         $this->withHeaders($this->autenticarSem2fa($user));
+        $this->postJson("{$url}-simuladas", ['estabelecimento' => 'Mercado', 'valor_centavos' => 2501], ['Idempotency-Key' => 'acima-do-limite'])
+            ->assertUnprocessable()->assertJsonPath('erro', 'A compra ultrapassa o limite atual deste cartão.');
         $compra = $this->getJson($url)->assertOk()->assertJsonPath('compras.0.pode_contestar', true)->json('compras.0.id');
         $dados = ['motivo' => 'Não reconheço esta compra.'];
         $protocolo = $this->postJson("{$url}/{$compra}/contestar", $dados)
@@ -79,15 +116,15 @@ class CartaoTest extends TestCase
         $user = $this->usuarioComConta();
         $h = $this->autenticarSem2fa($user);
 
-        $cartaoId = $this->withHeaders($h)->postJson("{$this->api}/cartoes", ['modalidade' => 'DEBITO'])
-            ->json('cartao.id');
+        $servico = app(CartoesService::class);
+        $fisico = $servico->emitirFisico($user->conta, 'DEBITO');
+        $cartaoId = $fisico->id;
+        $virtual = $servico->gerarVirtual($fisico);
 
         $this->withHeaders($h)->postJson("{$this->api}/cartoes/{$cartaoId}/virtual")
-            ->assertCreated();
-
-        $this->withHeaders($h)->postJson("{$this->api}/cartoes/{$cartaoId}/virtual")
-            ->assertStatus(409)
-            ->assertJsonPath('erro', 'Este cartão já possui um cartão virtual.');
+            ->assertConflict();
+        $virtual->virtual->update(['expira_em' => now()->subDay()]);
+        $this->postJson("{$this->api}/cartoes/{$cartaoId}/virtual")->assertAccepted();
     }
 
     public function test_virtual_nao_pode_ser_gerado_de_cartao_bloqueado(): void
@@ -95,13 +132,47 @@ class CartaoTest extends TestCase
         $user = $this->usuarioComConta();
         $h = $this->autenticarSem2fa($user);
 
-        $cartaoId = $this->withHeaders($h)->postJson("{$this->api}/cartoes", ['modalidade' => 'DEBITO'])->json('cartao.id');
+        $cartaoId = app(CartoesService::class)->emitirFisico($user->conta, 'DEBITO')->id;
 
         $this->withHeaders($h)->patchJson("{$this->api}/cartoes/{$cartaoId}/bloqueio", ['bloquear' => true]);
 
         $this->withHeaders($h)->postJson("{$this->api}/cartoes/{$cartaoId}/virtual")
-            ->assertStatus(422)
-            ->assertJsonPath('erro', 'O cartão físico precisa estar ativo para gerar o virtual.');
+            ->assertConflict();
+    }
+
+    public function test_dados_virtuais_exigem_titular_e_senha_e_nao_entram_na_listagem_ou_cache(): void
+    {
+        $user = $this->usuarioComConta();
+        $outro = $this->usuarioComConta();
+        $servico = app(CartoesService::class);
+        $fisico = $servico->emitirFisico($user->conta, 'DEBITO');
+        $virtual = $servico->gerarVirtual($fisico);
+        $rota = "{$this->api}/cartoes/{$virtual->id}/dados-virtuais";
+        $this->withHeaders($this->autenticarSem2fa($outro))->postJson($rota, ['current_password' => 'senha123'])->assertNotFound();
+        $this->withHeaders($this->autenticarSem2fa($user) + ['Idempotency-Key' => 'consulta-de-dados']);
+        $this->postJson("{$this->api}/cartoes/{$fisico->id}/dados-virtuais", ['current_password' => 'senha123'])->assertNotFound();
+        $resposta = $this->postJson($rota, ['current_password' => 'senha123'])->assertOk();
+        $dados = $resposta->json('dados');
+        $this->assertStringContainsString('no-store', $resposta->headers->get('Cache-Control'));
+        $this->assertMatchesRegularExpression('/^0000[0-9]{12}$/', $dados['numero_cartao']);
+        $this->assertStringEndsWith(substr($virtual->numero_mascarado, -4), $dados['numero_cartao']);
+        $this->assertMatchesRegularExpression('/^[0-9]{3}$/', $dados['cvv']);
+        $this->assertNotSame($dados['numero_cartao'], $virtual->virtual()->first()->getRawOriginal('numero_cartao'));
+        $this->assertNotSame($dados['cvv'], $virtual->virtual()->first()->getRawOriginal('cvv'));
+        $this->postJson($rota, ['current_password' => 'senha123'])->assertOk()->assertJsonPath('dados', $dados);
+        $this->postJson($rota, ['current_password' => 'incorreta'])->assertUnprocessable();
+        $auditoria = DB::table('audit_cartoes_virtuais')->where('registro_id', (string) $virtual->virtual->id)
+            ->where('operacao', 'UPDATE')->latest('id')->value('depois');
+        $this->assertJson($auditoria);
+        $this->assertSame('[MASCARADO]', json_decode($auditoria, true)['numero_cartao']);
+        $this->assertSame('[PROTEGIDO]', json_decode($auditoria, true)['cvv']);
+        $this->assertSame('[PROTEGIDO]', json_decode($auditoria, true)['expira_em']);
+        $auditoriaCartao = DB::table('audit_cartoes')->where('registro_id', (string) $virtual->id)
+            ->latest('id')->value('depois');
+        $this->assertSame('[PROTEGIDO]', json_decode($auditoriaCartao, true)['validade']);
+        $this->getJson("{$this->api}/cartoes/{$virtual->id}")
+            ->assertJsonMissingPath('cartao.validade')->assertJsonMissingPath('cartao.virtual.expira_em')
+            ->assertJsonMissingPath('cartao.virtual.cvv')->assertJsonMissingPath('cartao.virtual.numero_cartao');
     }
 
     public function test_limite_acima_do_teto_e_recusado(): void
@@ -109,7 +180,7 @@ class CartaoTest extends TestCase
         $user = $this->usuarioComConta();
         $h = $this->autenticarSem2fa($user);
 
-        $cartaoId = $this->withHeaders($h)->postJson("{$this->api}/cartoes", ['modalidade' => 'CREDITO'])->json('cartao.id');
+        $cartaoId = app(CartoesService::class)->emitirFisico($user->conta, 'CREDITO')->id;
 
         $this->withHeaders($h)->patchJson("{$this->api}/cartoes/{$cartaoId}/limite", ['limite_centavos' => 9999999])
             ->assertStatus(422);
@@ -124,7 +195,7 @@ class CartaoTest extends TestCase
         $user = $this->usuarioComConta();
         $h = $this->autenticarSem2fa($user);
 
-        $cartaoId = $this->withHeaders($h)->postJson("{$this->api}/cartoes", ['modalidade' => 'DEBITO'])->json('cartao.id');
+        $cartaoId = app(CartoesService::class)->emitirFisico($user->conta, 'DEBITO')->id;
 
         $this->withHeaders($h)->patchJson("{$this->api}/cartoes/{$cartaoId}/compras-online", ['permitir' => true])
             ->assertOk()
@@ -138,14 +209,15 @@ class CartaoTest extends TestCase
         $user = $this->usuarioComConta();
         $h = $this->autenticarSem2fa($user);
 
-        $cartaoId = $this->withHeaders($h)->postJson("{$this->api}/cartoes", ['modalidade' => 'CREDITO'])->json('cartao.id');
+        $cartaoId = app(CartoesService::class)->emitirFisico($user->conta, 'CREDITO')->id;
 
-        $avisoId = $this->withHeaders($h)->postJson("{$this->api}/avisos-viagem", [
+        $dados = [
             'cartao_id' => $cartaoId,
             'localidades' => ['Lisboa', 'Porto'],
             'data_inicio' => now()->toDateString(),
             'data_fim' => now()->addDays(7)->toDateString(),
-        ])
+        ];
+        $avisoId = $this->withHeaders($h)->postJson("{$this->api}/avisos-viagem", $dados)
             ->assertCreated()
             ->assertJsonPath('aviso.status', 'ATIVO')
             ->json('aviso.id');
@@ -154,9 +226,18 @@ class CartaoTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'avisos');
 
+        $dados['localidades'] = ['Braga'];
+        $url = "{$this->api}/avisos-viagem/{$avisoId}";
+        $outro = $this->usuarioComConta();
+        $this->withHeaders($this->autenticarSem2fa($outro))->patchJson($url, $dados)->assertNotFound();
+        $this->withHeaders($this->autenticarSem2fa($user))->patchJson($url, $dados)->assertOk()
+            ->assertJsonPath('aviso.localidades.0', 'BRAGA')
+            ->assertJsonPath('aviso.historico.0.localidades.0', 'LISBOA')
+            ->assertJsonPath('aviso.historico.1.acao', 'EDITADO');
         $this->withHeaders($h)->deleteJson("{$this->api}/avisos-viagem/{$avisoId}")
             ->assertOk()
-            ->assertJsonPath('aviso.status', 'CANCELADO');
+            ->assertJsonPath('aviso.status', 'CANCELADO')->assertJsonPath('aviso.historico.2.acao', 'CANCELADO');
+        $this->patchJson($url, $dados)->assertConflict();
     }
 
     public function test_lista_e_cancela_assinatura_recorrente_do_cartao(): void
@@ -164,7 +245,7 @@ class CartaoTest extends TestCase
         $user = $this->usuarioComConta();
         $h = $this->autenticarSem2fa($user);
 
-        $cartaoId = $this->withHeaders($h)->postJson("{$this->api}/cartoes", ['modalidade' => 'CREDITO'])->json('cartao.id');
+        $cartaoId = app(CartoesService::class)->emitirFisico($user->conta, 'CREDITO')->id;
 
         $recorrencia = AssinaturaCartao::create([
             'cartao_id' => $cartaoId,
@@ -208,5 +289,40 @@ class CartaoTest extends TestCase
             ->postJson("{$this->api}/cartoes/{$virtual->id}/compras-simuladas", $dados)->assertForbidden();
         $this->withHeaders($h + ['Idempotency-Key' => 'viagem-fisico'])
             ->postJson("{$this->api}/cartoes/{$fisico->id}/compras-simuladas", $dados)->assertCreated();
+    }
+
+    public function test_aviso_vencido_permanece_no_historico_sem_aceitar_alteracoes(): void
+    {
+        $titular = $this->usuarioComConta();
+        $conta = $titular->conta;
+        $cartao = app(CartoesService::class)->emitirFisico($conta, 'DEBITO');
+        $aviso = app(AvisoViagemService::class)->criar($conta, $cartao, ['Lisboa'], now()->toDateString(), now()->toDateString());
+        $this->travel(1)->days();
+        $this->withHeaders($this->autenticarSem2fa($titular))->getJson("{$this->api}/avisos-viagem")
+            ->assertOk()->assertJsonPath('avisos.0.situacao', 'EXPIRADO')->assertJsonPath('avisos.0.pode_alterar', false);
+        $this->deleteJson("{$this->api}/avisos-viagem/{$aviso->id}")->assertConflict();
+    }
+
+    public function test_edita_aviso_legado_sem_perder_periodo_original(): void
+    {
+        $titular = $this->usuarioComConta();
+        $cartao = app(CartoesService::class)->emitirFisico($titular->conta, 'DEBITO');
+        $inicio = now()->subDay()->toDateString();
+        $aviso = $titular->conta->avisosViagem()->create([
+            'cartao_id' => $cartao->id, 'status' => 'ATIVO', 'localidades' => ['LISBOA'],
+            'data_inicio' => $inicio, 'data_fim' => now()->toDateString(),
+        ]);
+        $outraConta = $this->usuarioComConta()->conta;
+        $cartaoAlheio = app(CartoesService::class)->emitirFisico($outraConta, 'DEBITO');
+        $url = "{$this->api}/avisos-viagem";
+        $this->withHeaders($this->autenticarSem2fa($titular))->getJson($url)->assertOk()
+            ->assertJsonPath('avisos.0.historico.0.acao', 'CRIADO');
+
+        $dados = ['cartao_id' => $cartao->id, 'localidades' => ['Porto'], 'data_inicio' => $inicio, 'data_fim' => now()->addDay()->toDateString()];
+        $this->patchJson("{$url}/{$aviso->id}", ['cartao_id' => $cartaoAlheio->id] + $dados)->assertNotFound();
+        $this->patchJson("{$url}/{$aviso->id}", ['data_fim' => now()->subDays(2)->toDateString()] + $dados)->assertUnprocessable();
+        $this->patchJson("{$url}/{$aviso->id}", $dados)->assertOk()
+            ->assertJsonPath('aviso.historico.0.localidades.0', 'LISBOA')
+            ->assertJsonPath('aviso.historico.1.data_inicio', $inicio);
     }
 }

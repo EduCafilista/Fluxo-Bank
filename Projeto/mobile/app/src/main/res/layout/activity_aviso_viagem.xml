@@ -19,7 +19,7 @@
             android:layout_marginTop="8dp" android:text="Aviso de viagem" />
         <TextView android:id="@+id/tvSubtitulo" style="@style/Fluxo.Subtitle"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:text="Avise antes de viajar para usar seu cartão sem bloqueios" />
+            android:layout_marginTop="4dp" android:text="Informe os destinos e as datas em que pretende usar seu cartão." />
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progress" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -28,7 +28,7 @@
         <TextView android:id="@+id/tvErro" style="@style/Fluxo.Error"
             android:layout_width="match_parent" android:layout_height="wrap_content" />
 
-        <TextView style="@style/Fluxo.Section"
+        <TextView android:id="@+id/tvFormulario" style="@style/Fluxo.Section"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="24dp" android:text="Novo aviso" />
 
@@ -48,7 +48,7 @@
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etLocalidades" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:minHeight="54dp" android:hint="Ex.: São Paulo - SP, Lisboa - Portugal" android:textColorHint="#94A3B8"
-                android:inputType="textCapWords" android:maxLength="200" />
+                android:inputType="textCapWords" android:maxLength="618" />
         </com.google.android.material.textfield.TextInputLayout>
         <TextView style="@style/Fluxo.Caption" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="6dp" android:text="Separe os destinos por vírgula." />
@@ -60,18 +60,31 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSalvar" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="20dp" android:text="Registrar aviso" />
+            android:layout_marginTop="20dp" android:text="Registrar aviso" android:enabled="false" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSairEdicao" style="@style/Fluxo.Button.Outline"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Sair da edição" android:visibility="gone" />
 
         <TextView style="@style/Fluxo.Section"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="28dp" android:text="Avisos registrados" />
+            android:layout_marginTop="28dp" android:text="Ativos e agendados" />
 
         <LinearLayout android:id="@+id/containerAvisos" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:layout_marginTop="12dp" />
 
         <TextView android:id="@+id/tvVazio" style="@style/Fluxo.Subtitle"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:text="Nenhum aviso de viagem registrado." android:visibility="gone" />
+            android:layout_marginTop="12dp" android:text="Nenhum aviso ativo ou agendado." android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHistorico" style="@style/Fluxo.Button.Outline"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="Ver histórico de avisos" android:visibility="gone" />
+
+        <LinearLayout android:id="@+id/containerHistorico" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="12dp" android:visibility="gone" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

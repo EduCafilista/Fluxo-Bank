@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Item;
+use App\Models\ChamadoSuporte;
 use App\Models\Plano;
 use App\Models\User;
 use App\Services\CartoesService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -21,7 +23,7 @@ class InterfaceClienteTest extends TestCase
         foreach ([
             'cards' => 'Você ainda não tem cartões',
             'subscriptions' => 'Sem planos contratados',
-            'travel' => 'Nenhuma viagem informada',
+            'travel' => 'Nenhum aviso ativo ou agendado',
             'support' => 'Você ainda não tem atendimentos',
             'pix' => 'Nenhum Pix recente',
         ] as $pagina => $texto) {
@@ -74,6 +76,77 @@ class InterfaceClienteTest extends TestCase
         $primeira = $this->post(route('web.cards.simulation'), $dados)->assertRedirect();
         $this->post(route('web.cards.simulation'), $dados)->assertRedirect($primeira->headers->get('Location'));
         $this->assertSame(7500, $user->conta->saldo());
+
+        $idCompra = DB::table('compras_debito_simuladas')->where('cartao_id', $proprio->id)->value('id');
+        $lista = route('web.cards.purchases', $proprio);
+        $this->get($lista)->assertOk()->assertSee('Mercado')->assertSee('Contestar compra');
+        $this->get(route('web.cards.purchases', $outro))->assertNotFound();
+        $this->from($lista)->post(route('web.cards.purchase-dispute', [$proprio, $idCompra]),
+            ['motivo' => 'Preciso conferir este lançamento.'])->assertRedirect($lista);
+        $this->get($lista)->assertOk()->assertSee('Contestação #')->assertDontSee('Contestar compra');
+    }
+
+    public function test_emissao_e_decisao_de_cartao_no_backoffice_web(): void
+    {
+        $titular = $this->usuarioComConta();
+        $this->autenticarWeb($titular);
+        $this->post(route('web.cards.store'), ['modalidade' => 'DEBITO'])->assertRedirect(route('web.cards'));
+        $pedido = ChamadoSuporte::where('tipo', ChamadoSuporte::TIPO_EMISSAO_CARTAO)->sole();
+        $this->get(route('web.cards'))->assertOk()->assertSee('Emissões em análise')->assertDontSee('Cartão de débito físico');
+
+        $this->autenticarWeb(User::factory()->create(['perfil' => User::PERFIL_ADMIN]));
+        $this->get(route('web.admin.requests', ['tipo' => 'EMISSAO_CARTAO']))
+            ->assertOk()->assertSee('Emissão de cartão');
+        $this->get(route('web.admin.tickets.show', $pedido))->assertOk()->assertSee('Limite inicial do cartão');
+        $this->post(route('web.admin.tickets.approve', $pedido), ['limite_emissao' => '730,50'])
+            ->assertRedirect(route('web.admin.tickets.show', $pedido));
+        $this->assertSame(73050, $pedido->refresh()->limite_emissao_centavos);
+
+        $this->autenticarWeb($titular);
+        $this->get(route('web.cards'))->assertOk()->assertSee('Cartão de débito físico')->assertSee('730,50')
+            ->assertDontSee('Emissões em análise');
+    }
+
+    public function test_edicao_e_exclusao_de_aviso_preservam_historico_na_web(): void
+    {
+        $titular = $this->usuarioComConta();
+        $cartao = app(CartoesService::class)->emitirFisico($titular->conta, 'DEBITO');
+        $this->autenticarWeb($titular);
+        $dados = [
+            'cartao_id' => $cartao->id, 'localidades' => 'Lisboa, Porto',
+            'data_inicio' => now()->addDay()->toDateString(), 'data_fim' => now()->addDays(2)->toDateString(),
+        ];
+        $this->post(route('web.travel.store'), $dados)->assertRedirect(route('web.travel'));
+        $aviso = $titular->conta->avisosViagem()->sole();
+        $this->get(route('web.travel', ['editar' => $aviso->id]))->assertOk()->assertSee('Editar aviso')->assertSee('LISBOA, PORTO');
+        $dados['localidades'] = 'Braga';
+        $this->patch(route('web.travel.update', $aviso), $dados)->assertRedirect(route('web.travel'));
+        $this->delete(route('web.travel.delete', $aviso))->assertRedirect(route('web.travel'));
+        $this->get(route('web.travel'))->assertOk()->assertSee('Histórico de avisos (1)')
+            ->assertSee('BRAGA')->assertSee('LISBOA, PORTO')->assertSee('Cancelado');
+    }
+
+    public function test_consulta_web_de_virtual_exige_senha_e_titular(): void
+    {
+        $titular = $this->usuarioComConta();
+        $servico = app(CartoesService::class);
+        $fisico = $servico->emitirFisico($titular->conta, 'DEBITO');
+        $virtual = $servico->gerarVirtual($fisico);
+        $formulario = route('web.cards.virtual-data', $virtual);
+        $consulta = route('web.cards.virtual-reveal', $virtual);
+
+        $this->autenticarWeb($this->usuarioComConta());
+        $this->get($formulario)->assertNotFound();
+        $this->post($consulta, ['current_password' => 'senha123'])->assertNotFound();
+        $this->autenticarWeb($titular);
+        $this->get($formulario)->assertOk()->assertSee('Senha atual')->assertDontSee('Código de segurança');
+        $this->from($formulario)->post($consulta, ['current_password' => 'incorreta'])
+            ->assertRedirect($formulario)->assertSessionHasErrors('current_password');
+        $resposta = $this->post($consulta, ['current_password' => 'senha123'])->assertOk()->assertSee('Código de segurança');
+        $this->assertStringContainsString('no-store', $resposta->headers->get('Cache-Control'));
+        $numeroFormatado = implode(' ', str_split($virtual->virtual()->firstOrFail()->numero_cartao, 4));
+        $resposta->assertSee($numeroFormatado);
+        $this->get(route('web.cards'))->assertOk()->assertDontSee($numeroFormatado);
     }
 
     private function autenticarWeb(User $user): void

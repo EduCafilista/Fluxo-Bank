@@ -8,6 +8,7 @@ use App\Models\Agendamento;
 use App\Models\Assinatura;
 use App\Models\AssinaturaCartao;
 use App\Models\AvisoViagem;
+use App\Http\Requests\AvisoViagemRequest;
 use App\Models\Cartao;
 use App\Models\ChamadoSuporte;
 use App\Models\ChavePix;
@@ -179,19 +180,33 @@ class BankActionController extends Controller
         return back()->with('sucesso', 'Chave Pix revogada.');
     }
 
-    public function emitirCartao(Request $request, CartoesService $servico): RedirectResponse
+    public function emitirCartao(Request $request, SolicitacaoContaService $servico): RedirectResponse
     {
         $dados = $request->validate(['modalidade' => 'required|in:DEBITO,CREDITO', 'endereco_entrega' => 'nullable|string|max:190']);
-        $servico->emitirFisico($this->conta($request), $dados['modalidade'], $dados['endereco_entrega'] ?? null);
+        $pedido = $servico->solicitar($request->user('web'), ChamadoSuporte::TIPO_EMISSAO_CARTAO, ['formato' => 'FISICO'] + $dados);
 
-        return back()->with('sucesso', 'Cartão físico emitido.');
+        return redirect()->route('web.cards')->with('sucesso', 'Pedido #'.$pedido->id.' em análise. O cartão ficará disponível após a aprovação.');
     }
 
-    public function gerarVirtual(Request $request, Cartao $cartao, CartoesService $servico): RedirectResponse
+    public function gerarVirtual(Request $request, Cartao $cartao, SolicitacaoContaService $servico): RedirectResponse
     {
-        $servico->gerarVirtual($this->cartaoDoCliente($request, $cartao));
+        $pedido = $servico->solicitar($request->user('web'), ChamadoSuporte::TIPO_EMISSAO_CARTAO,
+            ['formato' => 'VIRTUAL', 'cartao_id' => $this->cartaoDoCliente($request, $cartao)->id]);
 
-        return back()->with('sucesso', 'Cartão virtual gerado.');
+        return redirect()->route('web.cards')->with('sucesso', 'Pedido de cartão virtual #'.$pedido->id.' em análise.');
+    }
+
+    public function revelarCartaoVirtual(Request $request, Cartao $cartao, CartoesService $servico)
+    {
+        $this->cartaoDoCliente($request, $cartao);
+        abort_unless($cartao->virtual()->exists(), 404);
+        $request->validate(['current_password' => 'required|current_password:web'], [
+            'current_password.current_password' => 'A senha atual não confere.',
+        ]);
+        $dados = $servico->dadosVirtuais($this->conta($request), $cartao);
+
+        return response()->view('web.customer.card-virtual-data', compact('cartao', 'dados'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function bloquearCartao(Request $request, Cartao $cartao, CartoesService $servico): RedirectResponse
@@ -200,6 +215,15 @@ class BankActionController extends Controller
         $servico->bloqueio($this->cartaoDoCliente($request, $cartao), (bool) $dados['bloquear']);
 
         return back()->with('sucesso', 'Status do cartão atualizado.');
+    }
+
+    public function contestarCompraCartao(Request $request, Cartao $cartao, int $compra, ChamadoSuporteService $servico): RedirectResponse
+    {
+        $this->cartaoDoCliente($request, $cartao);
+        $dados = $request->validate(['motivo' => 'required|string|max:2000']);
+        $pedido = $servico->contestarCompra($request->user('web'), $cartao, $compra, $dados['motivo']);
+
+        return back()->with('sucesso', 'Contestação #'.$pedido->id.'. Acompanhe a resposta em Solicitações e suporte.');
     }
 
     public function comprasOnline(Request $request, Cartao $cartao, CartoesService $servico): RedirectResponse
@@ -396,20 +420,25 @@ class BankActionController extends Controller
         return back()->with('sucesso', 'Recorrência cancelada.');
     }
 
-    public function criarAviso(Request $request, AvisoViagemService $servico): RedirectResponse
+    public function criarAviso(AvisoViagemRequest $request, AvisoViagemService $servico): RedirectResponse
     {
-        $dados = $request->validate(['cartao_id' => 'required|integer|exists:cartoes,id',
-            'localidades' => 'required|string|max:240', 'data_inicio' => 'required|date',
-            'data_fim' => 'required|date|after_or_equal:data_inicio']);
-        $cartao = Cartao::findOrFail($dados['cartao_id']);
-        $this->cartaoDoCliente($request, $cartao);
-        $localidades = array_filter(array_map('trim', explode(',', $dados['localidades'])));
-        if (! $localidades || count($localidades) > 10) {
-            return back()->withInput()->with('erro', 'Informe até 10 localidades separadas por vírgula.');
-        }
-        $servico->criar($this->conta($request), $cartao, $localidades, $dados['data_inicio'], $dados['data_fim']);
+        $dados = $request->validated();
+        $conta = $this->conta($request);
+        $servico->criar($conta, $conta->cartoes()->findOrFail($dados['cartao_id']),
+            $dados['localidades'], $dados['data_inicio'], $dados['data_fim']);
 
-        return back()->with('sucesso', 'Aviso de viagem registrado.');
+        return redirect()->route('web.travel')->with('sucesso', 'Aviso de viagem registrado.');
+    }
+
+    public function editarAviso(AvisoViagemRequest $request, AvisoViagem $aviso, AvisoViagemService $servico): RedirectResponse
+    {
+        $conta = $this->conta($request);
+        abort_unless($aviso->conta_id === $conta->id, 404);
+        $dados = $request->validated();
+        $servico->editar($aviso, $conta->cartoes()->findOrFail($dados['cartao_id']),
+            $dados['localidades'], $dados['data_inicio'], $dados['data_fim']);
+
+        return redirect()->route('web.travel')->with('sucesso', 'Aviso de viagem atualizado.');
     }
 
     public function cancelarAviso(Request $request, AvisoViagem $aviso, AvisoViagemService $servico): RedirectResponse
@@ -417,7 +446,7 @@ class BankActionController extends Controller
         abort_unless($aviso->conta_id === $this->conta($request)->id, 404);
         $servico->cancelar($aviso);
 
-        return back()->with('sucesso', 'Aviso de viagem cancelado.');
+        return redirect()->route('web.travel')->with('sucesso', 'Aviso removido da lista ativa. Você pode consultá-lo no histórico.');
     }
 
     public function criarChamado(Request $request, ChamadoSuporteService $servico): RedirectResponse

@@ -66,6 +66,13 @@ public class ChavesPixActivity extends AppCompatActivity {
                 }
                 boolean podeCadastrar = !Boolean.FALSE.equals(JsonUtil.bool(resposta, "pode_cadastrar"));
                 b.btnNovaChave.setEnabled(podeCadastrar && !tiposDisponiveis.isEmpty());
+                if (!tiposDisponiveis.contains("TELEFONE")) {
+                    String aviso = "Chaves de celular dependem de confirmação por SMS.";
+                    if (!tiposDisponiveis.contains("EMAIL")) {
+                        aviso += " Confirme seu e-mail em Perfil → Segurança e limites para cadastrá-lo como chave.";
+                    }
+                    b.tvSubtitulo.setText(aviso);
+                }
                 if (!podeCadastrar) Ui.erro(b.tvErro, "Sua conta precisa estar aprovada e desbloqueada para cadastrar chaves.");
                 int n = 0;
                 for (JsonElement e : JsonUtil.findArray(body)) {

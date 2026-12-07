@@ -30,6 +30,6 @@ class CartaoFisico extends Model
 
     public function cartaoVirtual(): HasOne
     {
-        return $this->hasOne(CartaoVirtual::class, 'cartao_fisico_id');
+        return $this->hasOne(CartaoVirtual::class, 'cartao_fisico_id')->latestOfMany();
     }
 }

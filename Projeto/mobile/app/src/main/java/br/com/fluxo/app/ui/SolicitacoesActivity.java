@@ -1,5 +1,6 @@
 package br.com.fluxo.app.ui;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
@@ -125,11 +126,16 @@ public class SolicitacoesActivity extends AppCompatActivity {
 
     private void mostrarChamado(JsonObject chamado, String assunto, String resumo) {
         StringBuilder detalhes = new StringBuilder(resumo);
+        boolean emissao = "EMISSAO_CARTAO".equals(JsonUtil.str(chamado, "tipo"));
+        Long limite = JsonUtil.num(chamado, "limite_emissao_centavos");
+        Long cartaoEmitido = JsonUtil.num(chamado, "cartao_emitido_id");
+        if (emissao && limite != null) anexar(detalhes, "Limite aprovado", Formatters.moeda(limite));
         anexar(detalhes, "Motivo", JsonUtil.str(chamado, "mensagem"));
         for (JsonElement item : JsonUtil.findArray(chamado.get("alteracoes"))) {
             if (!item.isJsonObject()) continue;
             JsonObject dados = item.getAsJsonObject();
-            anexar(detalhes, JsonUtil.str(dados, "label"), JsonUtil.str(dados, "antes") + " → " + JsonUtil.str(dados, "depois"));
+            String valor = JsonUtil.str(dados, "depois");
+            anexar(detalhes, JsonUtil.str(dados, "label"), emissao ? valor : JsonUtil.str(dados, "antes") + " → " + valor);
         }
         int respostas = 0;
         for (JsonElement item : JsonUtil.findArray(chamado.get("historico"))) {
@@ -140,8 +146,16 @@ public class SolicitacoesActivity extends AppCompatActivity {
             respostas++;
         }
         if (respostas == 0) anexar(detalhes, "Resposta", JsonUtil.str(chamado, "resposta"));
-        new MaterialAlertDialogBuilder(this).setTitle(assunto).setMessage(detalhes)
-                .setPositiveButton("Fechar", null).show();
+        MaterialAlertDialogBuilder dialogo = new MaterialAlertDialogBuilder(this).setTitle(assunto).setMessage(detalhes)
+                .setPositiveButton("Fechar", null);
+        if (cartaoEmitido != null) {
+            dialogo.setNeutralButton("Ver cartão", (d, which) -> {
+                Intent intent = new Intent(this, CartaoDetalheActivity.class);
+                intent.putExtra(CartaoDetalheActivity.EXTRA_ID, cartaoEmitido.longValue());
+                startActivity(intent);
+            });
+        }
+        dialogo.show();
     }
 
     private void anexar(StringBuilder detalhes, String rotulo, String mensagem) {

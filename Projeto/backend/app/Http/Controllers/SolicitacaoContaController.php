@@ -48,11 +48,16 @@ class SolicitacaoContaController extends Controller
 
     public function aprovar(Request $request, ChamadoSuporte $chamado, SolicitacaoContaService $servico): JsonResponse
     {
-        $dados = $request->validate(['resposta' => 'required|string|max:4000']);
+        $emissao = $chamado->tipo === ChamadoSuporte::TIPO_EMISSAO_CARTAO;
+        $dados = $request->validate([
+            'resposta' => 'required|string|max:4000',
+            'limite_emissao_centavos' => [$emissao ? 'required' : 'prohibited', 'integer', 'min:0', 'max:999999999999'],
+        ]);
 
         return response()->json([
             'mensagem' => 'Solicitação aprovada e alteração aplicada.',
-            'solicitacao' => new ChamadoSuporteResource($servico->aprovar($chamado, $request->user(), $dados['resposta'])),
+            'solicitacao' => new ChamadoSuporteResource($servico->aprovar(
+                $chamado, $request->user(), $dados['resposta'], $emissao ? (int) $dados['limite_emissao_centavos'] : null)),
         ]);
     }
 

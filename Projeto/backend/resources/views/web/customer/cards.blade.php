@@ -12,11 +12,12 @@
                 $ativo = $cartao->ativo();
                 $expirado = $cartao->expirado();
                 $virtualVinculado = $cartao->fisico?->cartaoVirtual?->cartao_id;
+                $pedidoVirtual = $pendentes->firstWhere('cartao_id', $cartao->id);
             @endphp
             <section class="panel" id="cartao-{{ $cartao->id }}">
                 <div class="panel-header">
                     <h2>Cartão de {{ mb_strtolower($modalidade) }} {{ $formato }}</h2>
-                    <span class="pill {{ $ativo && !$expirado ? 'green' : 'red' }}">{{ $expirado ? 'Expirado' : ucfirst(mb_strtolower($cartao->status)) }}</span>
+                    <span class="pill {{ $ativo && !$expirado ? 'green' : 'red' }}">{{ $expirado && $cartao->status !== 'CANCELADO' ? 'Expirado' : ucfirst(mb_strtolower($cartao->status)) }}</span>
                 </div>
                 <div class="card-overview">
                     <div class="bank-card">
@@ -24,7 +25,6 @@
                         <div class="card-number">{{ $cartao->numero_mascarado }}</div>
                         <div class="card-bottom">
                             <span>{{ mb_strtoupper(\Illuminate\Support\Str::before(auth('web')->user()->name, ' ')) }}</span>
-                            <span>{{ $cartao->virtual?->expira_em ? 'Expira em '.$cartao->virtual->expira_em->format('d/m/Y H:i') : 'Validade '.($cartao->validade?->format('m/Y') ?? '—') }}</span>
                         </div>
                     </div>
                     <div class="detail-list">
@@ -41,6 +41,9 @@
                     </div>
                 </div>
 
+                @if($cartao->modalidade === 'DEBITO')
+                    <a class="btn btn-outline" href="{{ route('web.cards.purchases', $cartao) }}">Compras e contestações</a>
+                @endif
                 @if($cartao->status !== 'CANCELADO' && !$expirado)
                     <div class="card-manage">
                         <form method="post" action="{{ route('web.cards.block', $cartao) }}" data-confirm="Deseja alterar o bloqueio deste cartão?">
@@ -51,11 +54,17 @@
                         </form>
                         @if($virtualVinculado)
                             <a class="btn btn-outline btn-full" href="#cartao-{{ $virtualVinculado }}">Ver cartão virtual</a>
-                        @elseif($cartao->fisico && $ativo)
-                            <form method="post" action="{{ route('web.cards.virtual', $cartao) }}" data-confirm="Deseja gerar um cartão virtual para este cartão físico?">
+                        @endif
+                        @if($pedidoVirtual)
+                            <a class="btn btn-outline btn-full" href="{{ route('web.support') }}">Virtual em análise · #{{ $pedidoVirtual->id }}</a>
+                        @elseif(in_array($cartao->id, $virtuaisDisponiveis, true))
+                            <form method="post" action="{{ route('web.cards.virtual', $cartao) }}">
                                 @csrf
-                                <button class="btn btn-outline btn-full" type="submit">Gerar virtual</button>
+                                <button class="btn btn-outline btn-full" type="submit">{{ $virtualVinculado ? 'Solicitar novo virtual' : 'Solicitar virtual' }}</button>
                             </form>
+                        @endif
+                        @if($cartao->virtual && $ativo && $conta->podeDebitar())
+                            <a class="btn btn-outline btn-full" href="{{ route('web.cards.virtual-data', $cartao) }}">Consultar dados do virtual</a>
                         @endif
                         @if($cartao->fisico)
                             <form method="post" action="{{ route('web.cards.online', $cartao) }}" data-confirm="Alterar a permissão de compras on-line?">
@@ -71,9 +80,10 @@
                     <form class="form-actions form-end" method="post" action="{{ route('web.cards.limit', $cartao) }}" data-confirm="Confirmar o ajuste de limite? Reduções são aplicadas agora; aumentos ficam em análise até a aprovação.">
                         @csrf
                         @method('PATCH')
+                        <input type="hidden" name="cartao_limite" value="{{ $cartao->id }}">
                         <div class="field">
                             <label for="limite-{{ $cartao->id }}">Limite desejado (R$)</label>
-                            <input id="limite-{{ $cartao->id }}" name="valor" inputmode="decimal" maxlength="24" placeholder="1000,00" aria-describedby="limite-ajuda-{{ $cartao->id }}" required>
+                            <input id="limite-{{ $cartao->id }}" name="valor" value="{{ (int) old('cartao_limite') === $cartao->id ? old('valor') : '' }}" inputmode="decimal" maxlength="24" placeholder="1000,00" aria-describedby="limite-ajuda-{{ $cartao->id }}" required>
                         </div>
                         <button class="btn btn-outline" type="submit">Enviar ajuste de limite</button>
                     </form>
@@ -87,6 +97,17 @@
     </div>
 
     <div class="stack">
+        @if($pendentes->isNotEmpty())
+            <section class="panel">
+                <div class="panel-header"><h2>Emissões em análise</h2></div>
+                @foreach($pendentes as $pedido)
+                    <div class="detail-item">
+                        <span>{{ $pedido->dados_solicitados['formato'] === 'FISICO' ? 'Físico' : 'Virtual' }} · {{ $pedido->modalidade_emissao === 'DEBITO' ? 'Débito' : 'Crédito' }}</span>
+                        <a href="{{ route('web.support') }}">#{{ $pedido->id }} · {{ $pedido->rotuloStatus() }}</a>
+                    </div>
+                @endforeach
+            </section>
+        @endif
         @if(config('services.fluxo.simulacoes_financeiras', false))
             <section class="panel simulation-panel" aria-labelledby="simulation-title">
                 <div class="panel-header">
@@ -130,21 +151,27 @@
 
         <section class="panel" aria-labelledby="new-card-title">
             <div class="panel-header"><h2 id="new-card-title">Solicitar novo cartão</h2></div>
+            @if($modalidades)
+            <p class="muted sm">Você pode ter um cartão físico válido de cada modalidade. A administração analisa o pedido e define o limite.</p>
             <form class="stack" method="post" action="{{ route('web.cards.store') }}" data-confirm="Confirma a solicitação de um novo cartão físico?">
                 @csrf
                 <div class="field">
                     <label for="modalidade">Modalidade</label>
                     <select id="modalidade" name="modalidade">
-                        <option value="DEBITO" @selected(old('modalidade') === 'DEBITO')>Débito</option>
-                        <option value="CREDITO" @selected(old('modalidade') === 'CREDITO')>Crédito</option>
+                        @foreach($modalidades as $opcao)
+                            <option value="{{ $opcao }}" @selected(old('modalidade') === $opcao)>{{ $opcao === 'DEBITO' ? 'Débito' : 'Crédito' }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="field">
                     <label for="endereco_entrega">Endereço de entrega <span class="optional">(opcional)</span></label>
                     <textarea id="endereco_entrega" name="endereco_entrega" rows="3" maxlength="190" placeholder="Rua, número e cidade">{{ old('endereco_entrega') }}</textarea>
                 </div>
-                <button class="btn btn-primary btn-full" type="submit">Emitir cartão</button>
+                <button class="btn btn-primary btn-full" type="submit">Enviar solicitação</button>
             </form>
+            @else
+                <p class="muted sm">Nenhuma modalidade está disponível para solicitar agora. Confira os cartões válidos e os pedidos em análise.</p>
+            @endif
         </section>
     </div>
 </div>

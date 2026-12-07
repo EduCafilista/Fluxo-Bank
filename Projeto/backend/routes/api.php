@@ -102,6 +102,8 @@ Route::middleware(['auth:sanctum', ApenasAberturaAprovada::class, '2fa.concluido
     Route::get('/cartoes', [CartaoController::class, 'index'])->name('cartoes.index');
     Route::post('/cartoes', [CartaoController::class, 'store'])->name('cartoes.store');
     Route::get('/cartoes/{cartao}', [CartaoController::class, 'show'])->name('cartoes.show');
+    Route::post('/cartoes/{cartao}/dados-virtuais', [CartaoController::class, 'dadosVirtuais'])
+        ->withoutMiddleware('idempotencia')->middleware('throttle:5,1,dados-cartao:')->name('cartoes.dados-virtuais');
     Route::get('/cartoes/{cartao}/compras', [CartaoController::class, 'compras'])->name('cartoes.compras.index');
     Route::post('/cartoes/{cartao}/compras/{compra}/contestar', [CartaoController::class, 'contestarCompra'])
         ->whereNumber('compra')->name('cartoes.compras.contestar');
@@ -114,6 +116,7 @@ Route::middleware(['auth:sanctum', ApenasAberturaAprovada::class, '2fa.concluido
 
     Route::get('/avisos-viagem', [AvisoViagemController::class, 'index'])->name('avisos.index');
     Route::post('/avisos-viagem', [AvisoViagemController::class, 'store'])->name('avisos.store');
+    Route::patch('/avisos-viagem/{aviso}', [AvisoViagemController::class, 'update'])->name('avisos.update');
     Route::delete('/avisos-viagem/{aviso}', [AvisoViagemController::class, 'cancelar'])->name('avisos.cancelar');
 
     Route::get('/agendamentos', [AgendamentoController::class, 'index'])->name('agendamentos.index');

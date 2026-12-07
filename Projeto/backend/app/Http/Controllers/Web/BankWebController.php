@@ -5,6 +5,11 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\AssinaturaCartao;
 use App\Models\Cartao;
+use App\Models\AvisoViagem;
+use App\Services\AvisoViagemService;
+use App\Services\CartoesService;
+use App\Services\CompraDebitoSimuladaService;
+use App\Services\SolicitacaoContaService;
 use App\Models\CobrancaPix;
 use App\Models\Conta;
 use App\Models\Item;
@@ -120,18 +125,43 @@ class BankWebController extends Controller
         return view('web.customer.receipt', ['comprovante' => $relatorios->comprovante($transacao)]);
     }
 
-    public function cartoes(Request $request)
+    public function cartoes(Request $request, CartoesService $servico, SolicitacaoContaService $solicitacoes)
     {
         $conta = $this->conta($request);
 
-        $cartoes = $conta->cartoes()->with(['fisico.cartaoVirtual', 'virtual'])->latest('id')->get();
+        $cartoes = $conta->cartoes()->with(['fisico.cartaoVirtual.cartao', 'virtual'])->latest('id')->get();
+        $pendentes = $solicitacoes->emissoesPendentes($request->user('web'), $conta);
+        $modalidades = $solicitacoes->modalidadesDisponiveis($conta, $pendentes);
+        $virtuaisDisponiveis = $conta->podeDebitar()
+            ? $cartoes->filter(fn (Cartao $cartao) => $servico->virtualDisponivel($cartao)
+                && ! $pendentes->contains('cartao_id', $cartao->id))->pluck('id')->all()
+            : [];
         $cartoesSimulacao = $conta->podeDebitar()
             ? $cartoes->filter(fn (Cartao $cartao) => $cartao->modalidade === Cartao::MODALIDADE_DEBITO
                 && $cartao->ativo()
                 && ! $cartao->expirado())
             : collect();
 
-        return view('web.customer.cards', compact('cartoes', 'cartoesSimulacao'));
+        return view('web.customer.cards', compact('conta', 'cartoes', 'cartoesSimulacao', 'pendentes', 'modalidades', 'virtuaisDisponiveis'));
+    }
+
+    public function dadosCartaoVirtual(Request $request, Cartao $cartao)
+    {
+        $conta = $this->conta($request);
+        abort_unless($cartao->conta_id === $conta->id && $cartao->virtual, 404);
+        if (! $conta->podeDebitar() || ! $cartao->ativo() || $cartao->expirado()) {
+            return redirect()->route('web.cards')->with('erro', 'A consulta requer uma conta e um cartão virtual ativos.');
+        }
+
+        return view('web.customer.card-virtual-data', ['cartao' => $cartao, 'dados' => null]);
+    }
+
+    public function comprasCartao(Request $request, Cartao $cartao, CompraDebitoSimuladaService $servico)
+    {
+        abort_unless($cartao->conta_id === $this->conta($request)->id && $cartao->modalidade === Cartao::MODALIDADE_DEBITO, 404);
+        $compras = $servico->historico($cartao, $request->user('web')->id);
+
+        return view('web.customer.card-purchases', compact('cartao', 'compras'));
     }
 
     public function agendamentos(Request $request)
@@ -192,13 +222,18 @@ class BankWebController extends Controller
         ]);
     }
 
-    public function viagens(Request $request)
+    public function viagens(Request $request, AvisoViagemService $servico)
     {
         $conta = $this->conta($request);
+        $avisos = $servico->listar($conta);
+        $edicao = $request->filled('editar') ? $avisos->find($request->integer('editar')) : null;
+        abort_if($request->filled('editar') && (! $edicao || ! $edicao->pode_alterar), 404);
+        [$ativos, $historico] = $avisos->partition(fn (AvisoViagem $aviso) => $aviso->pode_alterar);
 
         return view('web.customer.travel', [
-            'avisos' => $conta->avisosViagem()->with('cartao')->latest('id')->get(),
-            'cartoes' => $conta->cartoes()->with('fisico')->get(),
+            'avisos' => $ativos->sortBy('data_inicio'), 'historico' => $historico, 'edicao' => $edicao,
+            'cartoes' => $conta->cartoes()->with('virtual')->get()->filter(
+                fn (Cartao $cartao) => $cartao->id === $edicao?->cartao_id || ($cartao->ativo() && ! $cartao->expirado())),
         ]);
     }
 
